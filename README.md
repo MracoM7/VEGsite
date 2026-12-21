@@ -16,11 +16,13 @@ Non serve registrarsi e non c'è niente da installare. Per averlo a portata di m
 
 Cerca un prodotto in uno di questi modi:
 
-- scrivi il nome, per esempio "latte di soia";
-- scrivi il codice a barre o fotografalo;
+- inquadra il codice a barre con la fotocamera, oppure scrivilo;
+- scrivi il nome di un prodotto, di un ingrediente o di un additivo, per esempio "pesto", "miele" o "E471";
 - incolla la lista ingredienti.
 
-Ricevi un verdetto con i motivi:
+Se cerchi per nome vedi subito il verdetto di ogni risultato, con i prodotti vegani in cima. Negli ingredienti, le parole di origine animale o incerta sono evidenziate.
+
+I verdetti possibili:
 
 | Verdetto | Cosa significa |
 | --- | --- |
@@ -34,11 +36,13 @@ I prodotti controllati su Open Food Facts restano nella cronologia, così la vol
 
 ### Dispensa
 
-Aggiungi quello che hai in casa scrivendolo, anche più cose separate da virgola, oppure importa lo scontrino digitale di Lidl Plus in PDF o come testo incollato. Prima di aggiungere i prodotti dello scontrino puoi rivederli e togliere quelli che non ti servono.
+Aggiungi quello che hai in casa scrivendolo, anche più cose separate da virgola, con i suggerimenti che compaiono mentre scrivi, oppure importa lo scontrino digitale di Lidl Plus in PDF o come testo incollato. Prima di aggiungere i prodotti dello scontrino puoi rivederli e togliere quelli che non ti servono.
 
 ### Ricette
 
-Trovi ricette vegane per pranzo e cena, con in cima quelle per cui hai già tutto. Puoi filtrarle per calorie, proteine e numero di ingredienti mancanti. Se scegli un intervallo di calorie, le dosi si adattano da sole.
+Trovi ricette vegane per pranzo e cena, con in cima quelle per cui hai già tutto. Puoi filtrarle per calorie, proteine e numero di ingredienti mancanti. Se scegli un intervallo di calorie, le dosi si adattano da sole, e puoi indicare per quante persone cucini.
+
+Gli ingredienti che mancano si aggiungono con un tocco alla **lista della spesa**, che trovi in Dispensa. Quando spunti qualcosa che hai comprato, passa tra i prodotti in casa.
 
 ## Quanto è affidabile
 
@@ -51,9 +55,9 @@ Il verdetto è indicativo: **per allergie o dubbi conta sempre l'etichetta**.
 
 ## I tuoi dati
 
-Dispensa, cronologia e filtri restano nel browser del tuo dispositivo e non vengono salvati altrove. Per lo stesso motivo non passano da un telefono all'altro e si perdono se cancelli i dati del browser.
+Dispensa, lista della spesa, cronologia e filtri restano nel browser del tuo dispositivo e non vengono salvati altrove. Per lo stesso motivo non passano da un telefono all'altro e si perdono se cancelli i dati del browser.
 
-Foto e scontrini vengono letti sul dispositivo e non vengono caricati da nessuna parte. Quando cerchi un prodotto, il nome o il codice viene inviato a Open Food Facts. Il sito scarica inoltre il carattere da Google Fonts e, solo quando servono, gli strumenti per leggere codici a barre e PDF da jsDelivr e cdnjs.
+Le immagini della fotocamera, le foto e gli scontrini vengono letti sul dispositivo e non vengono caricati da nessuna parte. Quando cerchi un prodotto, il nome o il codice viene inviato a Open Food Facts. Il sito scarica inoltre il carattere da Google Fonts e, solo quando servono, gli strumenti per leggere codici a barre e PDF da jsDelivr e cdnjs.
 
 ## Crediti
 
