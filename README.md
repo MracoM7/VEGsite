@@ -2,11 +2,11 @@
 
 # VEGsite
 
-Un sito gratuito, in italiano e pensato per il telefono, per chi mangia vegano: controlla se un prodotto è vegano, tiene il conto di cosa hai in dispensa e ti dice cosa puoi cucinare.
+Un sito gratuito, in italiano, per chi mangia vegano. Ti dice se un prodotto è vegano, tiene il conto di cosa hai in casa e ti suggerisce cosa cucinare. È pensato per il telefono.
 
 **[Apri VEGsite](https://mracom7.github.io/VEGsite/)**
 
-Non serve registrarsi e non c'è niente da installare. Per averlo a portata di mano, aprilo dal telefono e scegli "Aggiungi a schermata Home" dal menu del browser.
+Non devi registrarti né installare niente. Per averlo sempre a portata di mano, aprilo dal telefono e scegli "Aggiungi a schermata Home" dal menu del browser.
 
 ![Tre schermate di VEGsite: il verdetto su un prodotto, la dispensa e le ricette](docs/schermate.png)
 
@@ -20,49 +20,70 @@ Cerca un prodotto in uno di questi modi:
 - scrivi il nome di un prodotto, di un ingrediente o di un additivo, per esempio "pesto", "miele" o "E471";
 - incolla la lista ingredienti.
 
-Se cerchi per nome vedi subito il verdetto di ogni risultato, con i prodotti vegani in cima. Negli ingredienti, le parole di origine animale o incerta sono evidenziate.
+Se cerchi per nome, ogni risultato ha già il suo verdetto e i prodotti vegani sono in cima. Negli ingredienti sono evidenziati quelli di origine animale o incerta.
 
 I verdetti possibili:
 
 | Verdetto | Cosa significa |
 | --- | --- |
-| **Vegano** | nessun ingrediente di origine animale, oppure il prodotto è dichiarato vegano |
-| **Sembra vegano** | nella lista che hai incollato non ho riconosciuto ingredienti animali |
+| **Vegano** | non ha ingredienti di origine animale, oppure è dichiarato vegano |
+| **Sembra vegano** | nella lista che hai incollato non risultano ingredienti animali |
 | **Da verificare** | c'è qualcosa di origine incerta, come E471 o gli aromi naturali, oppure gli ingredienti non sono in italiano |
 | **Non vegano** | contiene almeno un ingrediente di origine animale |
 | **Non so ancora** | il prodotto non si trova o mancano i suoi ingredienti |
 
-I prodotti controllati su Open Food Facts restano nella cronologia, così la volta dopo la risposta è immediata.
+I prodotti già controllati restano nella cronologia, così li ritrovi subito.
 
 ### Dispensa
 
-Aggiungi quello che hai in casa scrivendolo, anche più cose separate da virgola, con i suggerimenti che compaiono mentre scrivi, oppure importa lo scontrino di qualsiasi supermercato: fotografa quello di carta, carica il PDF o un'immagine (JPEG, PNG, WebP) di quello digitale, oppure incolla il testo. Il negozio viene riconosciuto dallo scontrino e puoi cambiarlo: serve a capire i nomi abbreviati, cercandoli tra i marchi di quel supermercato. Prima di aggiungere i prodotti puoi rivederli, togliere quelli che non ti servono e correggere nome, verdetto e categoria. Le correzioni valgono anche per gli scontrini successivi. I prodotti già in dispensa si modificano toccandone il nome.
+La dispensa ha due elenchi:
 
-In cima trovi il riepilogo dei **Nutri-Score** di quello che hai in casa: tocca una lettera per vedere quali prodotti ce l'hanno. Il punteggio arriva da Open Food Facts quando il prodotto è riconosciuto, oppure lo scegli tu dalla confezione. Per gli alimenti semplici, come ceci o riso, il bordo tratteggiato indica una stima basata sui prodotti simili.
+- **In casa**: i tuoi prodotti, divisi per categoria;
+- **Da comprare**: la lista della spesa. Quando spunti un prodotto, passa tra quelli in casa.
 
-Per una buona lettura fotografa lo scontrino ben disteso, con luce uniforme e con tutte le righe dei prodotti.
+Per aggiungere prodotti usa la barra in basso:
+
+- **Scrivi**: anche più cose insieme, separate da virgola;
+- **Codice**: inquadra il codice a barre;
+- **Scontrino**: fotografa quello di carta, carica un PDF o un'immagine (JPEG, PNG, WebP), oppure incolla il testo. Va bene di qualsiasi supermercato.
+
+Tocca un prodotto per modificarlo, cambiare il numero di confezioni o segnarlo come finito. Il tasto − toglie una confezione.
+
+#### Scontrini
+
+- Stendi bene lo scontrino, cerca una luce uniforme e inquadra tutti i prodotti.
+- Il negozio viene riconosciuto da solo e puoi cambiarlo. Serve a capire i nomi abbreviati.
+- Prima di aggiungere i prodotti puoi rivederli e correggerli. Le correzioni valgono anche per gli scontrini successivi.
+
+#### Nutri-Score
+
+Accanto ai prodotti trovi il Nutri-Score, quando è disponibile su Open Food Facts. Se manca, puoi scegliere tu la lettera che vedi sulla confezione. Il bordo tratteggiato indica una stima, usata per alimenti semplici come ceci o riso. Tocca una lettera in cima all'elenco per vedere solo i prodotti che ce l'hanno.
 
 ### Ricette
 
-Trovi ricette vegane per pranzo e cena, con in cima quelle per cui hai già tutto. Puoi filtrarle per calorie, proteine e numero di ingredienti mancanti. Se scegli un intervallo di calorie, le dosi si adattano da sole, e puoi indicare per quante persone cucini.
+Trovi ricette vegane per pranzo e cena. In cima ci sono quelle per cui hai già tutto. Puoi filtrarle per calorie, proteine e numero di ingredienti che mancano, e scegliere per quante persone cucini. Se indichi le calorie, le dosi si adattano da sole.
 
-Gli ingredienti che mancano si aggiungono con un tocco alla **lista della spesa**, che trovi in Dispensa. Quando spunti qualcosa che hai comprato, passa tra i prodotti in casa.
+Con un tocco aggiungi alla lista della spesa gli ingredienti che mancano.
 
 ## Quanto è affidabile
 
 Il verdetto è indicativo: **per allergie o dubbi conta sempre l'etichetta**.
 
-- I dati sui prodotti vengono da [Open Food Facts](https://it.openfoodfacts.org), un archivio aperto compilato dalla comunità: possono essere incompleti o non aggiornati.
-- Gli ingredienti vengono riconosciuti in automatico dal testo, quindi qualche errore è possibile.
-- Le diciture "può contenere tracce di…" non rendono un prodotto non vegano.
-- Calorie e proteine delle ricette sono stime su valori nutrizionali medi.
-- Il Nutri-Score confronta prodotti dello stesso tipo e non dice se un prodotto è vegano. Può essere diverso da quello stampato sulla confezione, se i dati su Open Food Facts non sono aggiornati.
+- I dati sui prodotti vengono da [Open Food Facts](https://it.openfoodfacts.org), un archivio aperto a cui chiunque può contribuire. Possono essere incompleti o non aggiornati.
+- Gli ingredienti vengono riconosciuti in automatico: qualche errore è possibile.
+- La scritta "può contenere tracce di…" è un avviso per chi è allergico: non cambia il verdetto.
+- Calorie e proteine delle ricette sono stime.
+- Il Nutri-Score confronta prodotti dello stesso tipo e non dice se un prodotto è vegano. Se è diverso da quello sulla confezione, vale la confezione.
 
 ## I tuoi dati
 
-Dispensa, lista della spesa, cronologia, correzioni e filtri restano nel browser del tuo dispositivo e non vengono salvati altrove. Per lo stesso motivo non passano da un telefono all'altro e si perdono se cancelli i dati del browser.
+Dispensa, lista della spesa, cronologia, correzioni e filtri restano nel browser del tuo dispositivo. Non passano da un telefono all'altro e si perdono se cancelli i dati del browser.
 
-Le immagini della fotocamera, le foto e gli scontrini vengono letti sul dispositivo e non vengono caricati da nessuna parte. Quando cerchi un prodotto, il nome o il codice viene inviato a Open Food Facts; lo stesso vale per i nomi dei prodotti letti da uno scontrino, insieme al negozio. Il sito scarica inoltre il carattere da Google Fonts e, solo quando servono, gli strumenti per leggere codici a barre, PDF e foto degli scontrini da jsDelivr e cdnjs.
+Foto e scontrini vengono letti sul dispositivo e non vengono caricati da nessuna parte. Il sito usa questi servizi esterni:
+
+- **Open Food Facts** riceve il nome o il codice dei prodotti che cerchi. Quando leggi uno scontrino riceve anche i nomi dei prodotti e il negozio.
+- **Google Fonts** fornisce il carattere del sito.
+- **jsDelivr e cdnjs** forniscono, solo quando servono, gli strumenti per leggere codici a barre, PDF e foto.
 
 ## Crediti
 
@@ -75,4 +96,4 @@ Le immagini della fotocamera, le foto e gli scontrini vengono letti sul disposit
 
 Copyright (C) 2026 MracoM7
 
-Il codice è aperto, con licenza [GNU AGPL](LICENSE), versione 3 o successiva: puoi usarlo, studiarlo, modificarlo e ridistribuirlo. Se pubblichi una versione modificata, anche solo come sito, devi rendere disponibile il suo codice con la stessa licenza.
+Il codice è aperto, con licenza [GNU AGPL](LICENSE), versione 3 o successiva. Puoi usarlo, studiarlo, modificarlo e ridistribuirlo. Se pubblichi una versione modificata, anche solo come sito, devi rendere pubblico il suo codice con la stessa licenza.

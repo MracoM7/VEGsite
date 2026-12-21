@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-wBv3uysWKX5UWnJl2WnEvLfnD4yhSC11wO37LpDING4=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/ https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/ https://cdn.jsdelivr.net/npm/tesseract.js-core@v7.0.0/ https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; worker-src blob:; connect-src 'self' https://world.openfoodfacts.org https://search.openfoodfacts.org https://cdn.jsdelivr.net/npm/tesseract.js-core@v7.0.0/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/ita/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' blob: data:; media-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VEGsite</title>
-<meta name="description" content="App web vegana in italiano: controlla se un prodotto è vegano, tiene la dispensa e propone ricette con quello che hai in casa.">
+<meta name="description" content="Scopri se un prodotto è vegano, tieni il conto di cosa hai in casa e trova ricette vegane da cucinare.">
 <meta name="theme-color" content="#0f110c">
 <script>try{const t=JSON.parse(localStorage.getItem("dv:theme"));if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch{}</script>
 <link rel="icon" type="image/png" href="logo.png">
@@ -46,14 +46,14 @@
   <div class="w" id="ex">
     <h2 class="sec">Prova con</h2>
     <div class="sugg"><button class="chip" type="button">Latte di soia</button><button class="chip" type="button">Miele</button><button class="chip" type="button">Pesto</button><button class="chip" type="button">E471</button></div>
-    <p class="note" style="margin-top:12px">Inquadra il codice a barre, cerca un prodotto o un additivo, oppure incolla la lista ingredienti: ti dico quali sono di origine animale.</p>
+    <p class="note" style="margin-top:12px">Inquadra il codice a barre, scrivi un nome o incolla la lista ingredienti: ti dico se è vegano.</p>
   </div>
 
   <div class="hist w">
     <div class="hh"><h2 class="sec">Controllati di recente</h2><span id="hcount" class="note"></span></div>
     <input id="hq" type="search" placeholder="Cerca nella cronologia" aria-label="Cerca nella cronologia">
     <ul id="hlist" class="rows"></ul>
-    <p class="note" style="margin-top:14px">Il verdetto è indicativo: per allergie o dubbi conta sempre l'etichetta. Le diciture «può contenere tracce di…» non rendono un prodotto non vegano.</p>
+    <p class="note" style="margin-top:14px">Il verdetto è indicativo: per allergie o dubbi conta sempre l'etichetta. La scritta «può contenere tracce di…» è un avviso per chi è allergico: non cambia il verdetto.</p>
   </div>
 </section>
 
@@ -61,55 +61,33 @@
 <section id="v-dispensa" class="view" aria-label="Dispensa" hidden>
   <div class="w"><div class="head">
     <h1>Dispensa</h1>
-    <p class="sub" id="pcount"></p>
-    <form id="addform" class="field" autocomplete="off">
-      <input id="addq" type="text" enterkeyhint="done" placeholder="Aggiungi ceci, tofu, spinaci…" aria-label="Aggiungi prodotti, separati da virgola">
-      <button class="go" type="submit" aria-label="Aggiungi"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-    </form>
+    <div class="seg two calmo" id="dvista" role="group" aria-label="Scegli l'elenco"><button type="button" data-d="casa" aria-pressed="true">In casa <span id="pcount"></span></button><button type="button" data-d="spesa" aria-pressed="false">Da comprare <span id="scount"></span></button></div>
   </div></div>
-  <div class="w">
-    <div id="sugg" class="sugg scroll" role="group" aria-label="Aggiungi al volo"></div>
-    <button class="cook" type="button" id="b-cook" hidden><span id="cooktxt"></span><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-    <section class="card" id="spesa" hidden>
-      <div class="hh"><h2>Lista della spesa</h2><button class="lnk" type="button" id="b-share">Condividi</button></div>
-      <ul id="slist" class="rev"></ul>
-      <p class="note">Spunta quello che hai comprato: passa in dispensa.</p>
-    </section>
-    <details class="fold" id="imp">
-      <summary><svg class="i" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><span>Importa uno scontrino</span></summary>
-      <p class="note">Di qualsiasi supermercato: fotografa quello di carta, ben disteso e con tutte le righe dei prodotti, oppure carica il PDF o lo screenshot di quello digitale. La foto resta sul telefono; i nomi dei prodotti li cerco su Open Food Facts.</p>
-      <div class="acts" id="imp-acts">
-        <button class="btn pri" type="button" id="b-rfoto">Fotografa</button>
-        <button class="btn" type="button" id="b-rpdf">PDF o immagine</button>
-        <button class="btn" type="button" id="b-rtxt">Incolla testo</button>
-      </div>
-      <div id="rtxtbox" hidden>
-        <textarea id="rtxt" placeholder="Incolla qui le righe dello scontrino…" aria-label="Testo dello scontrino"></textarea>
-        <div class="acts"><button class="btn pri" type="button" id="b-rgo">Leggi lo scontrino</button></div>
-      </div>
-      <div id="rstat" role="status"></div>
-      <div id="rrev" hidden>
-        <div class="riga"><label for="rneg">Negozio</label><select id="rneg"></select></div>
-        <ul id="revlist" class="rev"></ul>
-        <div class="acts"><button class="btn pri" type="button" id="b-radd">Aggiungi</button><button class="btn" type="button" id="b-rcancel">Annulla</button></div>
-        <button class="lnk" type="button" id="b-rfix">Manca qualcosa? Correggi il testo letto</button>
-      </div>
-    </details>
-
-    <section class="card" id="nsbox" aria-labelledby="nsh" hidden>
-      <details><summary id="nsh">Nutri-Score</summary><p class="note">Confronta prodotti dello stesso tipo: A è il migliore, E il peggiore. Non dice se un prodotto è vegano. Il bordo tratteggiato indica una stima, fatta solo per gli alimenti semplici.</p></details>
-      <div id="nsrow"></div>
-      <p class="note" id="nsnota"></p>
-    </section>
+  <div class="w" id="d-casa">
+    <div class="filtri scroll" id="nsrow" role="group" aria-label="Cerca e filtra per Nutri-Score" hidden></div>
+    <div class="field" id="cercabox" hidden><input type="search" id="pq" enterkeyhint="search" placeholder="Cerca in dispensa" aria-label="Cerca in dispensa" autocomplete="off"></div>
+    <p class="note" id="nsnota" hidden></p>
     <div id="plist"></div>
+    <button class="cook" type="button" id="b-cook" hidden><span id="cooktxt"></span><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     <div class="toolbar" id="ptools" hidden>
       <span class="note" id="psum"></span>
-      <button class="btn" type="button" id="b-clear">Svuota dispensa</button>
+      <button class="lnk" type="button" id="b-clear">Svuota dispensa</button>
     </div>
     <div class="card" id="clearbox" hidden>
-      <p>Tolgo tutti i prodotti dalla dispensa?</p>
-      <div class="acts"><button class="btn pri" type="button" id="b-clearyes">Sì, svuota</button><button class="btn" type="button" id="b-clearno">No</button></div>
+      <p>Vuoi togliere tutti i prodotti dalla dispensa?</p>
+      <div class="acts"><button class="btn pri" type="button" id="b-clearyes">Svuota</button><button class="btn" type="button" id="b-clearno">Annulla</button></div>
     </div>
+  </div>
+  <div class="w" id="d-spesa" hidden>
+    <p class="empty" id="svuoto">La lista della spesa è vuota. Aggiungi qualcosa qui sotto, oppure apri una ricetta e metti in lista gli ingredienti che mancano.</p>
+    <section id="spesa" aria-label="Lista della spesa" hidden>
+      <p class="note">Quando spunti un prodotto, passa tra quelli in casa.</p>
+      <ul id="slist" class="lista"></ul>
+      <button class="lnk" type="button" id="b-share">Condividi la lista</button>
+    </section>
+  </div>
+  <div class="barra" id="dbar" role="group" aria-label="Aggiungi">
+    <button type="button" data-via="scrivi"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Scrivi</span></button><button type="button" data-via="codice"><svg class="i" viewBox="0 0 24 24"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 9v6M11 9v6M13.500 9v6M16 9v6"/></svg><span>Codice</span></button><button type="button" data-via="scontrino"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg><span>Scontrino</span></button>
   </div>
 </section>
 
@@ -126,7 +104,7 @@
     <details class="fold" id="f-more">
       <summary><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Altri filtri<small id="f-sum"></small></span></summary>
       <span class="lab">Ingredienti che mancano</span>
-      <div class="seg" id="f-miss" role="group" aria-label="Ingredienti che mancano"><button type="button" data-v="0">Nessuno</button><button type="button" data-v="1">Max 1</button><button type="button" data-v="2">Max 2</button><button type="button" data-v="99">Tutte</button></div>
+      <div class="seg" id="f-miss" role="group" aria-label="Ingredienti che mancano"><button type="button" data-v="0">Nessuno</button><button type="button" data-v="1">Max 1</button><button type="button" data-v="2">Max 2</button><button type="button" data-v="99">Non importa</button></div>
       <span class="lab">Calorie su misura</span>
       <div class="kc"><span>da</span><input id="kmin" type="number" inputmode="numeric" min="0" max="2000" step="50" aria-label="Calorie minime"><span>a</span><input id="kmax" type="number" inputmode="numeric" min="0" max="2000" step="50" aria-label="Calorie massime"><span>kcal</span></div>
       <label class="sw"><input id="f-fit" type="checkbox"> Adatta le porzioni alle calorie</label>
@@ -136,7 +114,7 @@
     <div class="rinfo"><span class="note" id="rcount" role="status"></span>
       <div class="pers" role="group" aria-label="Per quante persone"><button type="button" id="b-pmeno" aria-label="Una persona in meno">−</button><span id="persn" aria-live="polite"></span><button type="button" id="b-ppiu" aria-label="Una persona in più">+</button></div></div>
     <div id="rlist" class="rlist"></div>
-    <p class="note" style="margin:18px 0 8px">Calorie e proteine sono stime su valori nutrizionali medi, con pesi a crudo e legumi in scatola sgocciolati.</p>
+    <p class="note" style="margin:18px 0 8px">Calorie e proteine sono stime. Pesa gli ingredienti a crudo e i legumi in scatola già sgocciolati.</p>
   </div>
 </section>
 </main>
@@ -155,13 +133,49 @@
   <button type="button" data-tab="dispensa"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M8 3h8v3H8z"/><path d="M6 7h12v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M6 12h12"/></svg></span>Dispensa</button>
   <button type="button" data-tab="ricette"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 10h18"/><path d="M5 10v7a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-7"/><path d="M9 6c0-1 1-1 1-2M14 6c0-1 1-1 1-2"/></svg></span>Ricette</button>
 </div></nav>
-<div id="toast" class="toast" role="status" hidden><span id="toastmsg"></span><button type="button" id="toastbtn" hidden></button></div>
+<div id="toast" class="toast" role="status" hidden><span id="toastmsg"></span><button type="button" id="toastbtn2" hidden></button><button type="button" id="toastbtn" hidden></button></div>
 
 <!-- ============ FOTOCAMERA ============ -->
+<dialog id="agg" class="pieno" aria-labelledby="aggh">
+  <div class="testa"><h2 id="aggh">Cosa hai in casa?</h2><button class="btn" type="button" id="b-aggx">Fatto</button></div>
+  <form id="addform" class="field" autocomplete="off">
+    <input id="addq" type="text" enterkeyhint="done" placeholder="Ceci, tofu, spinaci…" aria-label="Aggiungi prodotti, separati da virgola" autofocus>
+    <button class="go" type="submit" aria-label="Aggiungi"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  </form>
+  <div id="sugg" class="sugg" role="group" aria-label="Aggiungi al volo"></div>
+  <div id="fatti" aria-live="polite"></div>
+</dialog>
+<dialog id="imp" class="pieno" aria-labelledby="imph">
+  <div class="testa"><h2 id="imph" tabindex="-1" autofocus>Scontrino</h2><button class="ico" type="button" id="b-impx" aria-label="Chiudi"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="impvia">
+    <p class="note">Va bene di qualsiasi supermercato. Se è di carta, stendilo bene e inquadra tutti i prodotti.</p>
+    <div class="vie" id="imp-acts">
+      <button type="button" id="b-rfoto"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z"/></svg><span><b>Fotografa</b><small>Lo scontrino di carta</small></span></button>
+      <button type="button" id="b-rpdf"><svg class="i" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 13h5M10 17h5"/></svg><span><b>PDF o immagine</b><small>Lo scontrino digitale o uno screenshot</small></span></button>
+      <button type="button" id="b-rtxt"><svg class="i" viewBox="0 0 24 24"><path d="M5 6h14M5 11h14M5 16h9"/></svg><span><b>Incolla testo</b><small>Copiato da un'email o da un'app</small></span></button>
+    </div>
+    <p class="note">La foto resta sul tuo dispositivo. A Open Food Facts invio solo i nomi dei prodotti e il negozio, per riconoscerli.</p>
+  </div>
+  <div id="rtxtbox" hidden>
+    <textarea id="rtxt" placeholder="Incolla qui le righe dello scontrino…" aria-label="Testo dello scontrino"></textarea>
+    <div class="acts"><button class="btn pri" type="button" id="b-rgo">Leggi lo scontrino</button></div>
+  </div>
+  <div id="rstat" role="status"></div>
+  <div id="rrev" hidden>
+    <div class="riga"><label for="rneg">Negozio</label><select id="rneg"></select></div>
+    <ul id="revlist" class="rev"></ul>
+    <button class="lnk" type="button" id="b-rfix">Manca qualcosa? Correggi il testo letto</button>
+    <div class="piede"><button class="btn pri" type="button" id="b-radd">Aggiungi</button><button class="btn" type="button" id="b-rcancel">Annulla</button></div>
+  </div>
+</dialog>
 <dialog id="edit" class="sheet" aria-labelledby="edh">
   <form id="edform" autocomplete="off">
     <h2 id="edh" tabindex="-1" autofocus>Modifica prodotto</h2>
     <p class="note" id="edo"></p>
+    <div id="edtop" hidden>
+      <div class="riga"><span class="edl">Confezioni</span><div class="pers" role="group" aria-label="Confezioni"><button type="button" id="b-qm" aria-label="Una in meno">−</button><span id="edq" aria-live="polite"></span><button type="button" id="b-qp" aria-label="Una in più">+</button></div></div>
+      <div class="acts due"><button class="btn" type="button" id="b-finito">Finito</button><button class="btn" type="button" id="b-ricompra">Finito, da ricomprare</button></div>
+    </div>
     <label class="edl" for="edn">Nome</label>
     <input type="text" id="edn" maxlength="90">
     <div id="edsim" aria-live="polite"></div>
@@ -173,7 +187,7 @@
     <p class="note" id="ednt" aria-live="polite"></p>
     <label class="edl" for="edc">Categoria</label>
     <select id="edc"></select>
-    <div class="acts"><button class="btn pri" type="submit">Salva</button><button class="btn" type="button" id="b-edx">Annulla</button></div>
+    <div class="piede"><button class="btn pri" type="submit" id="b-edok">Salva</button><button class="btn" type="button" id="b-edx">Annulla</button></div>
   </form>
 </dialog>
 <dialog id="scan" class="scan" aria-label="Scansiona il codice a barre">
