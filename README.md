@@ -36,7 +36,9 @@ I prodotti controllati su Open Food Facts restano nella cronologia, così la vol
 
 ### Dispensa
 
-Aggiungi quello che hai in casa scrivendolo, anche più cose separate da virgola, con i suggerimenti che compaiono mentre scrivi, oppure importa lo scontrino digitale del tuo supermercato, in PDF o come testo incollato. Prima di aggiungere i prodotti dello scontrino puoi rivederli e togliere quelli che non ti servono.
+Aggiungi quello che hai in casa scrivendolo, anche più cose separate da virgola, con i suggerimenti che compaiono mentre scrivi, oppure importa lo scontrino di qualsiasi supermercato: fotografa quello di carta, carica il PDF o un'immagine (JPEG, PNG, WebP) di quello digitale, oppure incolla il testo. Prima di aggiungere i prodotti puoi rivederli, togliere quelli che non ti servono e correggere i nomi letti male.
+
+Per una buona lettura fotografa lo scontrino ben disteso, con luce uniforme e con tutte le righe dei prodotti.
 
 ### Ricette
 
@@ -57,13 +59,13 @@ Il verdetto è indicativo: **per allergie o dubbi conta sempre l'etichetta**.
 
 Dispensa, lista della spesa, cronologia e filtri restano nel browser del tuo dispositivo e non vengono salvati altrove. Per lo stesso motivo non passano da un telefono all'altro e si perdono se cancelli i dati del browser.
 
-Le immagini della fotocamera, le foto e gli scontrini vengono letti sul dispositivo e non vengono caricati da nessuna parte. Quando cerchi un prodotto, il nome o il codice viene inviato a Open Food Facts. Il sito scarica inoltre il carattere da Google Fonts e, solo quando servono, gli strumenti per leggere codici a barre e PDF da jsDelivr e cdnjs.
+Le immagini della fotocamera, le foto e gli scontrini vengono letti sul dispositivo e non vengono caricati da nessuna parte. Quando cerchi un prodotto, il nome o il codice viene inviato a Open Food Facts. Il sito scarica inoltre il carattere da Google Fonts e, solo quando servono, gli strumenti per leggere codici a barre, PDF e foto degli scontrini da jsDelivr e cdnjs.
 
 ## Crediti
 
 - App creata usando [Claude](https://claude.com/claude-code) di Anthropic.
 - Dati sui prodotti: [Open Food Facts](https://world.openfoodfacts.org), licenza [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
-- Lettura di codici a barre e PDF: [ZXing](https://github.com/zxing-js/library) e [PDF.js](https://mozilla.github.io/pdf.js/).
+- Lettura di codici a barre, PDF e foto: [ZXing](https://github.com/zxing-js/library), [PDF.js](https://mozilla.github.io/pdf.js/) e [Tesseract.js](https://github.com/naptha/tesseract.js).
 - Carattere: [Arimo](https://fonts.google.com/specimen/Arimo).
 
 ## Licenza

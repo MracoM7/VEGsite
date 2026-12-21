@@ -9,6 +9,7 @@ const cap=s=>{s=String(s||'').trim().replace(/\s+/g,' ');return s?s[0].toUpperCa
 const str=x=>typeof x==='string'&&x.trim()!=='null'?x.trim():'';
 const fmt=n=>Math.round(n).toLocaleString('it-IT');
 const ZX='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
+const OCR='https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js';
 const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
 const PDFW='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 const CATS=['Legumi','Proteine vegetali','Cereali e pasta','Verdura','Frutta','Alternative vegetali','Frutta secca e semi','Conserve e sughi','Condimenti e spezie','Colazione e snack','Bevande','Altro'];
@@ -16,8 +17,15 @@ const VLAB={si:'Vegano',no:'Non vegano',forse:'Da verificare',nd:'Non so ancora'
 const VMIN={si:'sì',no:'no',forse:'?',nd:'–'};
 const SRC={locale:'Analisi degli ingredienti',off:'Open Food Facts',base:'Prodotto di base'};
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
+/* impronte delle librerie esterne: se un file cambia, il browser si rifiuta di eseguirlo. Vanno aggiornate insieme alla versione */
+const SRI={
+  [ZX]:'sha384-BzBxP10ZE72aitqj5UMmUsbKFliP/DZqA8Wq+BNNhlIJDGoEd1tpkMYXOg9+n6sB',
+  [OCR]:'sha384-2BQ3U3OdKOb0Uczxqr41I9UvZkzr4V9Hv8uSzMMZAlmhsFClvdZX5wi5fDCzG+tM',
+  [PDFJS]:'sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e',
+  [PDFW]:'sha384-SnzOobpRMLXZ52iJvZm/C0fYw0OQemTXzTjIsdsfMcrCtCEe9qgzxTd3RSklO5x2',
+};
 const LOADS={};
-const loadScript=src=>LOADS[src]??=new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{delete LOADS[src];s.remove();ko(new Error('script'))};document.head.append(s)});
+const loadScript=src=>LOADS[src]??=new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.integrity=SRI[src];s.crossOrigin='anonymous';s.onload=ok;s.onerror=()=>{delete LOADS[src];s.remove();ko(new Error('script'))};document.head.append(s)});
 
 /* ---------- Riconoscimento ingredienti ---------- */
 const SYN=[];for(const [k,d] of Object.entries(INGR))for(const s of d[4].split('|'))SYN.push([norm(s),k]);
@@ -157,9 +165,11 @@ function fromOFF(p,ean){
 }
 
 /* ---------- Foto: ridimensiona e leggi il codice a barre ---------- */
+async function apriFoto(file){
+  try{return await createImageBitmap(file)}catch{return new Promise((ok,ko)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=ko;const u=im.src=URL.createObjectURL(file);im.addEventListener('load',()=>URL.revokeObjectURL(u));im.addEventListener('error',()=>URL.revokeObjectURL(u))})}
+}
 async function prepImage(file,max=1600){
-  let src;
-  try{src=await createImageBitmap(file)}catch{src=await new Promise((ok,ko)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=ko;im.src=URL.createObjectURL(file)})}
+  const src=await apriFoto(file);
   const w0=src.width||src.naturalWidth,h0=src.height||src.naturalHeight,s=Math.min(1,max/Math.max(w0,h0));
   const c=document.createElement('canvas');c.width=Math.round(w0*s);c.height=Math.round(h0*s);c.getContext('2d').drawImage(src,0,0,c.width,c.height);
   return c;
@@ -460,14 +470,14 @@ function rStat(msg,busy){
 }
 /* Scontrini di qualsiasi supermercato: contano le righe "descrizione … prezzo".
    Righe con un prezzo che non sono prodotti; parole intere, altrimenti "iva" cancella "oliva" */
-const SKIP=/\b(totale|subtotale|sub ?tot|tot|scont[oi]|resto|contant[ei]|pagament[oi]|pagato|bancomat|carta|credito|debito|satispay|ticket|iva|importo|documento|commerciale|scontrino|risparmio|risparmiato|punti|coupon|reso|cauzione|arrotondamento|riscosso|di cui|shopper|sacchett[oi]|vendita|buon[oi] (pasto|spesa|sconto))\b|^(data|ora|cassa|operatore|euro)\b|^(bust[ae]|bors[ae])( (bio|spesa|compost|biodegr|riutil|ortofrutta|grande|piccola|media)|$)|\d{2}[\/.-]\d{2}[\/.-]\d{2,4}/;
+const SKIP=/\b(totale|subtotale|sub ?tot|tot|scont[oi]|resto|contant[ei]|pagament[oi]|pagato|bancomat|pagobancomat|mastercard|maestro|visa|carta|credito|debito|satispay|ticket|iva|importo|documento|commerciale|scontrino|risparmio|risparmiato|punti|coupon|reso|cauzione|arrotondamento|riscosso|di cui|shopper|sacchett[oi]|vendita|buon[oi] (pasto|spesa|sconto))\b|^(data|ora|cassa|operatore|euro)\b|^(bust[ae]|bors[ae])( (bio|spesa|compost|biodegr|riutil|ortofrutta|grande|piccola|media)|$)|\d{2}[\/.-]\d{2}[\/.-]\d{2,4}/;
 const PREZZO=/^(.*?)(?:^|\s|€)\s*(-?\s?\d{1,4}[.,]\d{2}-?)\s*(?:€|eur)?\s*[*#]?\s*(?:[A-Z]{1,2}\d?)?\s*[*#]?$/i;
 const num=t=>parseFloat(String(t).replace(/\s/g,'').replace(',','.'));
 /* toglie dalla descrizione IVA, codici, formati e quantità; restituisce nome e numero di confezioni */
 function descr(t){
   let q=1,m,prima;t=t.trim();
-  if(m=t.match(/^(\d{1,3})\s*(?:pz\.?|n[r.]*)?\s*[x×*]\s*(?:€\s*)?\d+[.,]\d{2}(?:\s*€)?(?=\s|$)/i)||t.match(/^(\d{1,2})\s*(?:pz\.?|[x×])\s+(?=\D)/i)){q=+m[1];t=t.slice(m[0].length)}
-  t=t.replace(/^\s*\d+[.,]\d+\s*(kg|g|l)\b.*$/i,'').replace(/^[*#\s]+/,'').replace(/^\d{5,14}\s+/,'');
+  if(m=t.match(/^(\d{1,3})\s*(?:pz\.?|n[r.]*)?\s*[x×*]\s*(?:€\s*)?\d+[.,]\d{2}(?:\s*€)?(?=\s|$)/i)||t.match(/^(\d{1,2})\s*(?:pz\.?|[x×])\s+(?=\D)/i)||t.match(/^(\d{1,2})[x×](?=[a-zà-ù]{3})/i)){q=+m[1];t=t.slice(m[0].length)}
+  t=t.replace(/^\s*\d+[.,]\d+\s*(kg|g|l)\b.*$/i,'').replace(/^[^\p{L}\p{N}]+/u,'').replace(/^\d{5,14}\s+/,'');
   do{prima=t;
     if(m=t.match(/\s+\d+[.,]\d{2}\s*€?\s*[x×*]\s*(\d{1,3})$/i)||t.match(/\s+(\d{1,3})\s*[x×*]\s*€?\s*\d+[.,]\d{2}\s*€?$/i)||t.match(/\s+(\d{1,2})\s+€?\s*\d+[.,]\d{2}$/)){q=+m[1];t=t.slice(0,m.index)}
     t=t.replace(/\s+\d{1,2}([.,]\d{1,2})?\s*%$/,'').replace(/\s+\*?VI\*?$/,'').replace(/\s*€$/,'').replace(/\s+\d{5,14}$/,'')
@@ -477,8 +487,8 @@ function descr(t){
 }
 function parseLocal(txt){
   const m=new Map();let sopra='',ultimo=null,attesa=null;
-  for(let line of String(txt).split(/\r?\n/)){
-    line=line.replace(/\s+/g,' ').trim();if(!line)continue;
+  for(let line of String(txt).slice(0,60000).split(/\r?\n/)){
+    line=line.slice(0,200).replace(/\s+/g,' ').trim();if(!line)continue;
     if(SKIP.test(norm(line))){sopra='';ultimo=attesa=null;continue}
     /* "2 x 0,79" da sola: vale per il prodotto vicino che costa proprio 2 × 0,79 */
     const qt=line.match(/^(\d{1,3})\s*(?:pz\.?|n[r.]*)?\s*[x×*]\s*(?:€\s*)?(\d+[.,]\d{2})\s*€?$/i);
@@ -514,7 +524,7 @@ $('#b-rgo').addEventListener('click',()=>receiptText($('#rtxt').value));
 $('#b-rpdf').addEventListener('click',()=>$('#f-rpdf').click());
 async function readPdf(file){
   if(!window.pdfjsLib){await loadScript(PDFW);await loadScript(PDFJS);window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFW}
-  const doc=await window.pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+  const doc=await window.pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,enableXfa:false}).promise;
   let text='';
   for(let p=1;p<=Math.min(doc.numPages,4);p++){
     /* ricompone le righe dalla posizione: alcuni PDF scrivono prima tutti i nomi e poi tutti i prezzi */
@@ -530,13 +540,112 @@ async function readPdf(file){
   }
   return text;
 }
-$('#f-rpdf').addEventListener('change',async e=>{
-  const f=e.target.files[0];e.target.value='';if(!f)return;
-  rStat('Apro il PDF…',true);
+
+/* ---------- Foto dello scontrino: il testo si legge sul telefono, la foto non viene inviata ---------- */
+const tela=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return [c,c.getContext('2d',{willReadFrequently:true})]};
+const grigi=d=>{const l=new Uint8Array(d.length/4);for(let i=0,j=0;j<l.length;i+=4,j++)l[j]=(d[i]*299+d[i+1]*587+d[i+2]*114)/1000;return l};
+/* cerca la carta: la zona chiara più grande della miniatura (soglia di Otsu). Dà il riquadro (0–1) e la sagoma, per cancellare lo sfondo */
+function trovaCarta(src,W,H){
+  const w=150,h=Math.max(1,Math.round(H*w/W)),n=w*h,[,g]=tela(w,h);g.drawImage(src,0,0,w,h);
+  const px=g.getImageData(0,0,w,h).data,l=grigi(px),ist=new Array(256).fill(0);let tot=0;for(const v of l){ist[v]++;tot+=v}
+  let sotto=0,cont=0,meglio=0,soglia=128;
+  for(let i=0;i<256;i++){cont+=ist[i];sotto+=i*ist[i];if(!cont||cont===n)continue;const v=cont*(n-cont)*(sotto/cont-(tot-sotto)/(n-cont))**2;if(v>meglio){meglio=v;soglia=i}}
+  const visti=new Uint8Array(n);let top=[];
+  for(let i=0;i<n;i++){
+    if(visti[i]||l[i]<=soglia)continue;
+    const zona=[i];visti[i]=1;
+    for(let k=0;k<zona.length;k++){const p=zona[k],x=p%w;for(const [q,ok] of [[p-1,x>0],[p+1,x<w-1],[p-w,p>=w],[p+w,p<n-w]])if(ok&&!visti[q]&&l[q]>soglia){visti[q]=1;zona.push(q)}}
+    if(zona.length>top.length)top=zona;
+  }
+  if(top.length<n*.08)return INTERA;
+  /* una parte in ombra resta carta: la zona si allarga dove la luce cambia poco a poco e si ferma ai bordi netti
+     e dove cambia il colore (la carta in ombra resta grigia, un tavolo di legno no).
+     Prima massimo e poi minimo 3×3, così le scritte non fanno da ostacolo */
+  const filtro=(v,f)=>v.map((_,p)=>{const x=p%w,y=p/w|0;let r=v[p];for(let j=Math.max(0,y-1);j<=Math.min(h-1,y+1);j++)for(let i=Math.max(0,x-1);i<=Math.min(w-1,x+1);i++)r=f(r,v[j*w+i]);return r});
+  const m=filtro(filtro(l,Math.max),Math.min),dentro=new Uint8Array(n);
+  const colore=p=>{const [r,v,b]=px.subarray(p*4,p*4+3),M=Math.max(r,v,b);return M?(M-Math.min(r,v,b))/M:0};
+  let tinta=0;for(const p of top){dentro[p]=1;tinta+=colore(p)/top.length}
+  for(let k=0;k<top.length;k++){const p=top[k],x=p%w;for(const [q,ok] of [[p-1,x>0],[p+1,x<w-1],[p-w,p>=w],[p+w,p<n-w]])if(ok&&!dentro[q]&&Math.abs(m[q]-m[p])<=9&&colore(q)<=tinta+.15){dentro[q]=1;top.push(q)}}
+  /* sagoma piena: tutto ciò che sta tra i bordi della zona, per riga o per colonna */
+  const sx=new Array(h).fill(w),dx=new Array(h).fill(-1),su=new Array(w).fill(h),giu=new Array(w).fill(-1);
+  for(const p of top){const x=p%w,y=p/w|0;sx[y]=Math.min(sx[y],x);dx[y]=Math.max(dx[y],x);su[x]=Math.min(su[x],y);giu[x]=Math.max(giu[x],y)}
+  const [sagoma,k]=tela(w,h),im=k.createImageData(w,h);
+  for(let p=0;p<n;p++){const x=p%w,y=p/w|0;if((x>=sx[y]&&x<=dx[y])||(y>=su[x]&&y<=giu[x]))im.data[p*4+3]=255}
+  k.putImageData(im,0,0);
+  const usate=a=>[a.findIndex(v=>v>=0),a.length-[...a].reverse().findIndex(v=>v>=0)],[x0,x1]=usate(giu),[y0,y1]=usate(dx);
+  return {r:[x0/w,y0/h,(x1-x0)/w,(y1-y0)/h],sagoma};
+}
+const INTERA={r:[0,0,1,1],sagoma:null};
+/* carta ritagliata, girata e in bianco e nero. La soglia è la media locale della sola carta: elimina ombre e inchiostro sbiadito */
+function pulisciFoto(src,{r:[a,b,c,d],sagoma},gradi,largo){
+  const W=src.width||src.naturalWidth,H=src.height||src.naturalHeight,sw=W*c,sh=H*d,quarto=Math.round(gradi/90)*90,lato=quarto%180!==0;
+  const s=Math.min(largo/(lato?sh:sw),largo*3.5/(lato?sw:sh)),[cv,g]=tela((lato?sh:sw)*s,(lato?sw:sh)*s),w=cv.width,h=cv.height;
+  g.imageSmoothingQuality='high';g.translate(w/2,h/2);g.rotate(gradi*Math.PI/180);g.scale(s,s);g.translate(-W*(a+c/2),-H*(b+d/2));
+  g.drawImage(src,0,0);if(sagoma){g.globalCompositeOperation='destination-in';g.drawImage(sagoma,0,0,W,H)}
+  const im=g.getImageData(0,0,w,h),o=im.data,l=grigi(o),R=Math.round(w/28),w1=w+1,S=new Uint32Array(w1*(h+1)),N=new Uint32Array(w1*(h+1));
+  for(let y=0,i=0;y<h;y++){let t=0,n=0;for(let x=0;x<w;x++,i++){if(o[i*4+3]>250){t+=l[i];n++}const q=(y+1)*w1+x+1;S[q]=S[q-w1]+t;N[q]=N[q-w1]+n}}
+  for(let y=0,i=0;y<h;y++){const e=Math.max(0,y-R)*w1,f=Math.min(h,y+R+1)*w1;for(let x=0;x<w;x++,i++){
+    const p=Math.max(0,x-R),q=Math.min(w,x+R+1),n=N[f+q]-N[e+q]-N[f+p]+N[e+p],m=n?(S[f+q]-S[e+q]-S[f+p]+S[e+p])/n:0;
+    o[i*4]=o[i*4+1]=o[i*4+2]=o[i*4+3]>250&&l[i]<m*.86?0:255;o[i*4+3]=255;
+  }}
+  g.putImageData(im,0,0);return cv;
+}
+/* di quanto è storto il testo: con l'angolo giusto le righe scure e quelle vuote si alternano nettamente */
+function pendenza(cv){
+  const {width:w,height:h}=cv,d=cv.getContext('2d').getImageData(0,0,w,h).data,X=[],Y=[];
+  for(let i=0;i<w*h;i++)if(!d[i*4]){X.push(i%w-w/2);Y.push(i/w|0)}
+  const voto=gr=>{const t=Math.tan(gr*Math.PI/180),m=Math.ceil(w*Math.abs(t)/2)+1,b=new Float64Array(h+2*m+1);for(let i=0;i<X.length;i++)b[Math.round(Y[i]+X[i]*t)+m]++;let v=0;for(let i=1;i<b.length;i++)v+=(b[i]-b[i-1])**2;return v};
+  const cerca=(da,a,passo)=>{let top=0,vt=-1;for(let g=da;g<=a+1e-9;g+=passo){const v=voto(g);if(v>vt){vt=v;top=g}}return top};
+  const g=cerca(-10,10,.5);return cerca(g-.4,g+.4,.1);
+}
+/* errori tipici della lettura: "0, 95", "O,95", "4006" per "400G", "iL" per "1L" */
+const correggi=t=>String(t).split('\n').map(r=>r.replace(/[|_~«»“”"]+/g,' ').replace(/(^|[\s-])[oO](?=\s?[.,]\s?\d)/g,'$10').replace(/(\d)\s?([.,])\s?(\d)\s?(\d)(?=\s*(€|eur)?\s*[*#]?\s*[A-Z]?\d?\s*$)/i,'$1$2$3$4')
+  .replace(/\b([1-9]\d?0)6(?=\s+\d)/g,'$1G').replace(/\s[1iIl]{1,2}[lL](?=\s+\d)/g,' 1L').trim()).filter(Boolean).join('\n');
+async function leggiFoto(file){
+  const src=await apriFoto(file),W=src.width||src.naturalWidth,H=src.height||src.naturalHeight,carta=trovaCarta(src,W,H);
+  await loadScript(OCR);
+  let giro='';
+  const lettore=await window.Tesseract.createWorker('ita',1,{workerPath:OCR.replace('tesseract.min','worker.min'),logger:m=>{if(m.status==='recognizing text')rStat(`Leggo lo scontrino${giro}… ${Math.round(m.progress*100)}%`,true)}});
   try{
-    const l=parseLocal(await readPdf(f));l.length?showReview(l):rStat('In questo PDF non trovo righe leggibili: prova a incollare il testo.');
-  }catch{rStat('Non riesco ad aprire questo PDF.')}
-});
+    await lettore.setParameters({tessedit_pageseg_mode:'6'});
+    /* se la carta è più larga che alta può essere fotografata di traverso; se non esce niente si prova la foto intera */
+    const prove=(W*carta.r[2]>H*carta.r[3]?[0,90,270]:[0]).map(g=>[carta,g]);if(carta!==INTERA)prove.push([INTERA,0]);
+    let testo='',voto=-1;
+    for(const [c,g] of prove){
+      const dritta=pulisciFoto(src,c,g+pendenza(pulisciFoto(src,c,g,650)),1300),{data}=await lettore.recognize(dritta);
+      const t=correggi(data.text),n=parseLocal(t).length;
+      if(n*data.confidence>voto){voto=n*data.confidence;testo=t}
+      if(n&&data.confidence>=60)break;
+      giro=', faccio un altro tentativo';
+    }
+    return testo;
+  }finally{lettore.terminate();src.close?.()}
+}
+/* il tipo si decide dal contenuto, non dal nome: passano solo PDF e immagini a pixel (niente SVG, che può contenere codice) */
+async function tipoFile(f){
+  const t=String.fromCharCode(...new Uint8Array(await f.slice(0,1024).arrayBuffer()));
+  return t.includes('%PDF-')?'pdf':/^(\xff\xd8\xff|\x89PNG\r\n|GIF8|BM|RIFF[^]{4}WEBP|[^]{4}ftyp)/.test(t)?'foto':null;
+}
+async function importa(f){
+  if(!f)return;
+  if(f.size>30e6){rStat('Questo file è troppo grande: il massimo è 30 MB.');return}
+  let tipo=null;try{tipo=await tipoFile(f)}catch{}
+  if(!tipo){rStat('Questo file non è un PDF né un\'immagine: vanno bene JPEG, PNG, WebP e PDF.');return}
+  const pdf=tipo==='pdf';
+  const tasti=$$('#imp-acts button');if(tasti[0].disabled)return;
+  tasti.forEach(b=>b.disabled=true);$('#rrev').hidden=true;S.review=[];
+  rStat(pdf?'Apro il PDF…':'Preparo la foto: la prima volta scarico il lettore, circa 3 MB…',true);
+  try{
+    const t=pdf?await readPdf(f):await leggiFoto(f),l=parseLocal(t);
+    $('#rtxt').value=t;$('#rtxtbox').hidden=true;
+    if(l.length)showReview(l);
+    else rStat(pdf?'In questo PDF non trovo righe leggibili: prova con una foto o uno screenshot.':'Non riesco a leggere i prodotti: riprova con più luce, più da vicino e con lo scontrino ben disteso.');
+  }catch{rStat(pdf?'Non riesco ad aprire questo PDF.':navigator.onLine?'Non riesco a leggere questa foto: provane un\'altra o incolla il testo.':'Per leggere la prima foto serve la connessione: riprova quando sei online.')}
+  finally{tasti.forEach(b=>b.disabled=false)}
+}
+$('#b-rfoto').addEventListener('click',()=>$('#f-rfoto').click());
+for(const id of ['#f-rfoto','#f-rpdf'])$(id).addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';importa(f)});
+$('#b-rfix').addEventListener('click',()=>{$('#rtxtbox').hidden=false;$('#rrev').hidden=true;rStat('Correggi le righe sbagliate, poi tocca "Leggi lo scontrino".');$('#rtxt').focus()});
 
 /* ---------- RICETTE ---------- */
 const RC=RICETTE.map((r,i)=>{let k=0,p=0;for(const [key,g] of r.i){k+=INGR[key][1]*g/100;p+=INGR[key][2]*g/100}return {...r,id:i,k,p}});

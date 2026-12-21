@@ -2,6 +2,8 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
+<!-- il browser blocca tutto ciò che non è in questo elenco. Se cambi lo script del tema qui sotto, aggiorna la sua impronta sha256 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-wBv3uysWKX5UWnJl2WnEvLfnD4yhSC11wO37LpDING4=' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/ https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/ https://cdn.jsdelivr.net/npm/tesseract.js-core@v7.0.0/ https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; worker-src blob:; connect-src 'self' https://world.openfoodfacts.org https://search.openfoodfacts.org https://cdn.jsdelivr.net/npm/tesseract.js-core@v7.0.0/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/ita/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' blob: data:; media-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VEGsite</title>
 <meta name="description" content="App web vegana in italiano: controlla se un prodotto è vegano, tiene la dispensa e propone ricette con quello che hai in casa.">
@@ -75,19 +77,21 @@
     </section>
     <details class="fold" id="imp">
       <summary><svg class="i" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><span>Importa uno scontrino</span></summary>
-      <p class="note">Va bene quello di qualsiasi supermercato: carica il PDF dello scontrino digitale, che di solito trovi nell'app del negozio, oppure incolla il testo. Prima di aggiungere i prodotti te li faccio rivedere.</p>
+      <p class="note">Di qualsiasi supermercato: fotografa quello di carta, ben disteso e con tutte le righe dei prodotti, oppure carica il PDF o lo screenshot di quello digitale. La foto resta sul telefono.</p>
       <div class="acts" id="imp-acts">
-        <button class="btn" type="button" id="b-rpdf">PDF</button>
+        <button class="btn pri" type="button" id="b-rfoto">Fotografa</button>
+        <button class="btn" type="button" id="b-rpdf">PDF o immagine</button>
         <button class="btn" type="button" id="b-rtxt">Incolla testo</button>
       </div>
       <div id="rtxtbox" hidden>
         <textarea id="rtxt" placeholder="Incolla qui le righe dello scontrino…" aria-label="Testo dello scontrino"></textarea>
         <div class="acts"><button class="btn pri" type="button" id="b-rgo">Leggi lo scontrino</button></div>
       </div>
-      <div id="rstat"></div>
+      <div id="rstat" role="status"></div>
       <div id="rrev" hidden>
         <ul id="revlist" class="rev"></ul>
         <div class="acts"><button class="btn pri" type="button" id="b-radd">Aggiungi</button><button class="btn" type="button" id="b-rcancel">Annulla</button></div>
+        <button class="lnk" type="button" id="b-rfix">Qualche nome è sbagliato? Correggi il testo</button>
       </div>
     </details>
 
@@ -156,7 +160,8 @@
 </dialog>
 
 <input id="f-bar" type="file" accept="image/*" capture="environment" hidden>
-<input id="f-rpdf" type="file" accept="application/pdf,.pdf" hidden>
+<input id="f-rfoto" type="file" accept="image/*" capture="environment" hidden>
+<input id="f-rpdf" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" hidden>
 <script src="js/data.js"></script>
 <script src="js/app.js"></script>
 </body>
