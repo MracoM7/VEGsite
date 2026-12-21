@@ -14,6 +14,7 @@ const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
 const PDFW='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 const CATS=['Legumi','Proteine vegetali','Cereali e pasta','Verdura','Frutta','Alternative vegetali','Frutta secca e semi','Conserve e sughi','Condimenti e spezie','Colazione e snack','Bevande','Altro'];
 const VLAB={si:'Vegano',no:'Non vegano',forse:'Da verificare',nd:'Non so ancora'};
+const VMIN={si:'sì',no:'no',forse:'?',nd:'–'};
 const SRC={locale:'Analisi degli ingredienti',off:'Open Food Facts',claude:'Claude, dalla foto',web:'Claude, ricerca web',testo:'Claude, dagli ingredienti',base:'Prodotto di base'};
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
 const LOADS={};
@@ -213,9 +214,13 @@ async function decodeBarcode(cv,quick){
 /* ---------- CONTROLLA ---------- */
 let cctl=null;const newC=()=>{cctl?.abort();return cctl=new AbortController()};
 const resEl=$('#res');
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* porta il risultato in vista solo se è coperto dalla barra o dalle tab */
+function reveal(){const r=resEl.getBoundingClientRect();if(r.top<60||r.bottom>innerHeight-84)resEl.scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'})}
 function showPending(msg,stop){
   resEl.innerHTML=`<div class="res"><div class="pend"><span class="spin" aria-hidden="true"></span><span style="flex:1">${esc(msg)}</span>${stop?'<button class="btn" type="button" id="b-stop">Ferma</button>':''}</div></div>`;
   $('#b-stop')?.addEventListener('click',()=>{cctl?.abort();resEl.innerHTML=''});
+  reveal();
 }
 let cur=null;
 function showResult(r){
@@ -232,7 +237,7 @@ function showResult(r){
   if((v==='nd'||r.src==='base'||r.fromHist)&&canWeb&&(r.ean||r.q))acts.push('<button class="btn" type="button" data-a="web">'+(r.fromHist?'Ricontrolla sul web':'Cerca sul web con Claude')+'</button>');
   if(v==='nd'&&canImg)acts.push('<button class="btn" type="button" data-a="photo">Fotografa gli ingredienti</button>');
   resEl.innerHTML=`<article class="res" data-v="${v}">
-    <div class="vb"><strong>${esc(lab)}</strong><span class="src">${esc(src)}</span></div>
+    <div class="vb"><strong>${esc(lab)}</strong>${src?`<span class="src">${esc(src)}</span>`:''}</div>
     <div class="rb">
       <div><h3>${esc(r.name||'Prodotto')}</h3>${r.brand||r.ean?`<p class="note">${esc([r.brand,r.ean].filter(Boolean).join(' · '))}</p>`:''}</div>
       ${why?`<ul class="why">${why}</ul>`:''}
@@ -242,6 +247,7 @@ function showResult(r){
       ${srcs?`<p class="srcs">Fonti: ${srcs}</p>`:''}
       ${acts.length?`<div class="acts">${acts.join('')}</div>`:''}
     </div></article>`;
+  reveal();
 }
 resEl.addEventListener('click',e=>{
   const a=e.target.closest('[data-a]')?.dataset.a;if(!a||!cur)return;
@@ -305,6 +311,7 @@ function showPicks(list){
   cur=null;
   resEl.innerHTML=`<div class="res"><div class="rb"><h3>Quale di questi?</h3><div class="picks">${list.map(p=>`<button type="button" data-ean="${esc(p.code)}">${esc(p.product_name_it||p.product_name)}<span class="note"> · ${esc(str(p.brands).split(',')[0]||p.code)}</span></button>`).join('')}</div></div></div>`;
   $$('.picks button').forEach(b=>b.addEventListener('click',()=>checkEAN(b.dataset.ean)));
+  reveal();
 }
 function checkText(q){
   const a=analyze(q);
@@ -318,6 +325,7 @@ $('#qform').addEventListener('submit',e=>{
   if(q.length>=25&&(q.split(/[,;]/).length>=3||/ingredient/i.test(q)))return checkText(q);
   checkName(q);
 });
+$('#ex').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){$('#q').value=b.textContent;$('#qform').requestSubmit()}});
 $('#b-bar').addEventListener('click',()=>$('#f-bar').click());
 $('#b-lab').addEventListener('click',()=>$('#f-lab').click());
 $('#f-bar').addEventListener('change',async e=>{
@@ -341,13 +349,14 @@ function renderHistory(){
   const all=[...S.checks.values()].sort((a,b)=>b.t-a.t);
   const list=all.filter(c=>!n||norm(c.name+' '+c.brand+' '+c.ean).includes(n)).slice(0,100);
   $('#hcount').textContent=all.length?`${all.length} prodott${all.length===1?'o':'i'}`:'';
-  $('#hlist').innerHTML=list.length?list.map(c=>`<li><button type="button" data-id="${esc(c.id)}"><span class="dot ${esc(c.v)}" aria-hidden="true"></span><span class="nm">${esc(c.name)}${c.brand?`<span class="note"> · ${esc(c.brand)}</span>`:''}</span><span class="vt">${esc(VLAB[c.v]||'')}</span></button><button class="x" type="button" data-del="${esc(c.id)}" aria-label="Elimina ${esc(c.name)}">×</button></li>`).join('')
-    :`<li class="empty" style="border:0">${all.length?'Nessun risultato.':'I prodotti che controlli finiscono qui: la seconda volta la risposta è immediata.'}</li>`;
+  $('#ex').hidden=!!all.length;$('#hq').hidden=all.length<6&&!n;
+  $('#hlist').innerHTML=list.length?list.map(c=>`<li><button type="button" data-id="${esc(c.id)}"><span class="mini ${esc(c.v)}" aria-hidden="true">${VMIN[c.v]||'–'}</span><span class="nm"><b>${esc(c.name)}</b><small>${esc([VLAB[c.v],c.brand].filter(Boolean).join(' · '))}</small></span></button><button class="x" type="button" data-del="${esc(c.id)}" aria-label="Elimina ${esc(c.name)}">×</button></li>`).join('')
+    :`<li class="empty">${all.length?'Nessun risultato.':'I prodotti che controlli finiscono qui: la seconda volta la risposta è immediata.'}</li>`;
 }
 $('#hq').addEventListener('input',renderHistory);
 $('#hlist').addEventListener('click',e=>{
   const d=e.target.closest('[data-del]');if(d){const it=S.checks.get(d.dataset.del);store.del('checks',d.dataset.del);if(it)toast('Eliminato dalla cronologia','Annulla',()=>store.put('checks',it));return}
-  const b=e.target.closest('[data-id]');if(b){const it=S.checks.get(b.dataset.id);if(it){showResult({...it,fromHist:true});window.scrollTo({top:0,behavior:'smooth'})}}
+  const b=e.target.closest('[data-id]');if(b){const it=S.checks.get(b.dataset.id);if(it)showResult({...it,fromHist:true})}
 });
 
 /* ---------- DISPENSA ---------- */
@@ -365,13 +374,14 @@ function addItems(list){
 const SUGG=['ceci','lenticchie','fagioli','tofu','pasta','riso','passata','spinaci','zucchine','cipolla','patate','carote','broccoli','quinoa','avocado','bevanda'];
 function renderPantry(){
   const items=[...S.pantry.values()],have=new Set(items.map(i=>i.k));
-  $('#sugg').innerHTML=SUGG.filter(k=>!have.has(k)).slice(0,8).map(k=>`<button class="chip" type="button" data-k="${k}">+ ${esc(INGR[k][0])}</button>`).join('');
+  $('#sugg').innerHTML=SUGG.filter(k=>!have.has(k)).slice(0,items.length?3:8).map(k=>`<button class="chip" type="button" data-k="${k}">+ ${esc(INGR[k][0])}</button>`).join('');
+  $('#suggbox').hidden=!$('#sugg').innerHTML;
   const tot=items.reduce((s,i)=>s+(i.q||1),0);
-  $('#pcount').textContent=items.length?`${items.length} prodott${items.length===1?'o':'i'} in casa${tot>items.length?` (${tot} confezioni)`:''}.`:'Quello che hai in casa, per le ricette.';
+  $('#pcount').textContent=items.length?`${items.length} prodott${items.length===1?'o':'i'} in casa${tot>items.length?` (${tot} confezioni)`:''}.`:'Scrivi cosa hai in casa, anche più cose separate da virgola.';
   $('#ptools').hidden=!items.length;const nv=items.filter(i=>i.v==='no').length;$('#psum').textContent=nv?(nv===1?'1 prodotto non vegano, escluso dalle ricette':`${nv} prodotti non vegani, esclusi dalle ricette`):'';
-  if(!items.length){$('#plist').innerHTML=`<div class="empty" style="margin-top:18px">La dispensa è vuota. Scrivi qui sopra cosa hai (anche più cose separate da virgola), tocca i suggerimenti o importa lo scontrino.</div>`;return}
+  if(!items.length){$('#plist').innerHTML=`<div class="empty">La dispensa è vuota. Aggiungi quello che hai e in Ricette trovi subito cosa puoi cucinare.</div>`;return}
   const g={};for(const it of items)(g[it.c||'Altro']??=[]).push(it);
-  $('#plist').innerHTML=CATS.filter(c=>g[c]).map(c=>`<div class="grp"><h3>${esc(c)}</h3><div class="items">${g[c].sort((a,b)=>a.n.localeCompare(b.n,'it')).map(it=>`<span class="it"><span>${esc(it.n)}</span>${it.q>1?`<em>×${it.q}</em>`:''}${it.v==='no'?'<span class="bad">non vegano</span>':it.v==='forse'?'<span class="meh">?</span>':''}<button class="x" type="button" data-p="${esc(it.id)}" aria-label="${it.q>1?'Togli una confezione di':'Togli'} ${esc(it.n)}">${it.q>1?'−':'×'}</button></span>`).join('')}</div></div>`).join('');
+  $('#plist').innerHTML=CATS.filter(c=>g[c]).map(c=>`<div class="grp"><h3 class="sec">${esc(c)}</h3><div class="items">${g[c].sort((a,b)=>a.n.localeCompare(b.n,'it')).map(it=>`<span class="it"><span>${esc(it.n)}</span>${it.q>1?`<em>×${it.q}</em>`:''}${it.v==='no'?'<span class="bad">non vegano</span>':it.v==='forse'?'<span class="meh">?</span>':''}<button class="x" type="button" data-p="${esc(it.id)}" aria-label="${it.q>1?'Togli una confezione di':'Togli'} ${esc(it.n)}">${it.q>1?'−':'×'}</button></span>`).join('')}</div></div>`).join('');
 }
 $('#addform').addEventListener('submit',e=>{
   e.preventDefault();const v=$('#addq').value;const parts=v.split(/[,;\n]+/).map(s=>s.trim()).filter(Boolean);
@@ -387,6 +397,8 @@ $('#plist').addEventListener('click',e=>{
 $('#b-clear').addEventListener('click',()=>{$('#clearbox').hidden=false;$('#b-clearno').focus()});
 $('#b-clearno').addEventListener('click',()=>{$('#clearbox').hidden=true});
 $('#b-clearyes').addEventListener('click',()=>{const all=[...S.pantry.values()];for(const it of all)store.del('pantry',it.id);$('#clearbox').hidden=true;toast('Dispensa svuotata','Annulla',()=>all.forEach(it=>store.put('pantry',it)))});
+
+$('#b-cook').addEventListener('click',()=>go('ricette'));
 
 /* scontrino */
 let rctl=null;
@@ -492,6 +504,8 @@ function syncF(){
   if(document.activeElement!==$('#kmin'))$('#kmin').value=F.min||'';
   if(document.activeElement!==$('#kmax'))$('#kmax').value=F.max||'';
   $('#f-fit').checked=F.fit;$('#f-prot').checked=F.prot;
+  const custom=(F.min||F.max)&&!KP.some(([,a,b])=>a===F.min&&b===F.max);
+  $('#f-sum').textContent=[custom?(F.max?`${F.min||0}–${F.max} kcal`:`da ${F.min} kcal`):'',F.miss===99?'qualsiasi ingrediente mancante':F.miss?`max ${F.miss} mancant${F.miss===1?'e':'i'}`:'solo con quello che ho',F.fit?'porzioni adattate':'',F.prot?'20 g di proteine':''].filter(Boolean).join(' · ');
 }
 function renderRecipes(){
   const have=haveKeys(),empty=!S.pantry.size;
@@ -509,6 +523,8 @@ function renderRecipes(){
   }
   const sorter=(a,b)=>a.miss.length-b.miss.length||b.used-a.used||Math.abs(a.kcal-target)-Math.abs(b.kcal-target);
   out.sort(sorter);
+  const full=out.filter(x=>!x.miss.length).length;
+  $('#b-cook').hidden=empty;$('#cooktxt').textContent=full?`${F.meal==='p'?'Pranzo':'Cena'}: hai già tutto per ${full} ricett${full===1?'a':'e'}`:'Vedi le ricette più vicine alla tua dispensa';
   let near=[];
   if(!out.length&&!empty&&F.miss<99)near=RC.filter(r=>r.m.includes(F.meal)).map(r=>{let f=1;if(F.fit&&ranged){f=Math.min(1.6,Math.max(.6,target/r.k));f=Math.round(f*20)/20}return {r,f,kcal:r.k*f,prot:r.p*f,miss:r.i.filter(([k,,o])=>!o&&!have.has(k)).map(x=>x[0]),used:r.i.filter(([k])=>have.has(k)&&!BASE.includes(k)).length}}).filter(x=>x.kcal>=lo-1&&x.kcal<=hi+1&&(!F.prot||x.prot>=20)).sort(sorter).slice(0,6);
   $('#rcount').textContent=empty?`${out.length} ricette · la dispensa è vuota, le mostro tutte`:near.length?`Nessuna con ${F.miss?'al massimo '+F.miss+' ingredient'+(F.miss===1?'e':'i')+' mancant'+(F.miss===1?'e':'i'):'tutti gli ingredienti in casa'}: ecco le più vicine`:`${out.length} ricett${out.length===1?'a':'e'} per ${F.meal==='p'?'pranzo':'cena'}`;
@@ -519,9 +535,9 @@ function card({r,f,kcal,prot,miss}){
   const have=haveKeys();
   const chips=r.i.filter(([k])=>!BASE.includes(k)).map(([k,,o])=>`<li class="${have.has(k)?'':o?'o':'m'}">${esc(INGR[k][0])}${!have.has(k)&&o?' (facoltativo)':''}</li>`).join('');
   const dosi=r.i.map(([k,g,o])=>k==='spezie'?`<li>Sale, pepe, aglio ed erbe: q.b.</li>`:`<li>${esc(INGR[k][0])}${o?' (facoltativo)':''}: <b>${gr(g*f)} g</b></li>`).join('');
-  const mtxt=miss.length?`<span style="color:var(--tom)">manca: ${esc(miss.map(k=>INGR[k][0].toLowerCase()).join(', '))}</span>`:'<span style="color:var(--ok)">hai tutto</span>';
-  return `<article class="rc"><div class="rh"><h3>${esc(r.n)}</h3><div class="kcal">${fmt(kcal)} kcal<small>${f!==1?'porzione ×'+String(f).replace('.',','):'a porzione'}</small></div></div>
-  <p class="meta">${fmt(prot)} g proteine · ${r.t} min · ${mtxt}</p><ul class="ings">${chips}</ul>
+  const mtxt=miss.length?`<span class="st">Manca: ${esc(miss.map(k=>INGR[k][0].toLowerCase()).join(', '))}</span>`:'<span class="st full">Hai tutto</span>';
+  return `<article class="rc"><div class="rh"><h3>${esc(r.n)}</h3><div class="kcal">${fmt(kcal)}<small>kcal${f!==1?' · porzione ×'+String(f).replace('.',','):''}</small></div></div>
+  <p class="meta">${mtxt}<span>${r.t} min</span><span>${fmt(prot)} g proteine</span></p><ul class="ings">${chips}</ul>
   <details><summary>Dosi e procedimento</summary><ul class="dosi">${dosi}</ul><ol>${r.s.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></details></article>`;
 }
 $('#f-kp').innerHTML=KP.map(([l,a,b])=>`<button type="button" data-min="${a}" data-max="${b}">${l}</button>`).join('');
@@ -551,8 +567,8 @@ Rispondi solo con un array JSON:
     const j=await S.sample.json(P,o);
     const list=(Array.isArray(j)?j:[]).map(x=>({n:str(x?.nome),t:+x?.minuti||0,k:+x?.kcal||0,p:+x?.proteine||0,ing:(Array.isArray(x?.ingredienti)?x.ingredienti:[]).map(i=>({n:str(i?.nome),g:+i?.grammi||0,h:i?.inDispensa!==false})).filter(i=>i.n),s:arr(x?.passaggi)})).filter(x=>x.n&&x.ing.length).slice(0,3);
     if(!list.length)throw {code:'invalid_json'};
-    $('#aibox').innerHTML=`<div class="rinfo" style="margin-top:0"><span class="note">Idee di Claude · valori stimati</span><span class="acts"><button class="btn" type="button" id="b-aimore">Altre idee</button><button class="btn" type="button" id="b-aiclose">Chiudi</button></span></div><div class="rlist">${list.map(x=>`<article class="rc ai"><div class="rh"><h3>${esc(x.n)} <span class="tag">Claude</span></h3><div class="kcal">${fmt(x.k)} kcal<small>a porzione</small></div></div>
-      <p class="meta">${fmt(x.p)} g proteine${x.t?` · ${fmt(x.t)} min`:''}</p><ul class="ings">${x.ing.map(i=>`<li class="${i.h?'':'m'}">${esc(i.n)}</li>`).join('')}</ul>
+    $('#aibox').innerHTML=`<div class="rinfo" style="margin-top:0"><span class="note">Idee di Claude · valori stimati</span><span class="acts"><button class="btn" type="button" id="b-aimore">Altre idee</button><button class="btn" type="button" id="b-aiclose">Chiudi</button></span></div><div class="rlist">${list.map(x=>`<article class="rc ai"><div class="rh"><h3>${esc(x.n)} <span class="tag">Claude</span></h3><div class="kcal">${fmt(x.k)}<small>kcal</small></div></div>
+      <p class="meta">${x.t?`<span>${fmt(x.t)} min</span>`:''}<span>${fmt(x.p)} g proteine</span></p><ul class="ings">${x.ing.map(i=>`<li class="${i.h?'':'m'}">${esc(i.n)}</li>`).join('')}</ul>
       <details><summary>Dosi e procedimento</summary><ul class="dosi">${x.ing.map(i=>`<li>${esc(i.n)}${i.g?`: <b>${fmt(i.g)} g</b>`:''}</li>`).join('')}</ul><ol>${x.s.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></details></article>`).join('')}</div>`;
     $('#b-aimore').addEventListener('click',()=>aiRecipes(true));
     $('#b-aiclose').addEventListener('click',()=>{$('#aibox').innerHTML=''});
