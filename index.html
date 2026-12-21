@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=e2220639">
 </head>
 <body>
 <header class="bar"><div class="w">
@@ -150,15 +150,17 @@
   <form id="edform" autocomplete="off">
     <h2 id="edh" tabindex="-1" autofocus>Modifica prodotto</h2>
     <p class="note" id="edo"></p>
-    <div id="ednubox"><p class="edl">Valori nutrizionali</p><div id="ednu" aria-live="polite"></div></div>
-    <div id="edtop" hidden>
+    <div id="ednubox" class="blocco"><p class="edl">Valori nutrizionali</p><div id="ednu" aria-live="polite"></div></div>
+    <div id="edtop" class="blocco" hidden>
       <div class="riga"><span class="edl">Confezioni</span><div class="pers" role="group" aria-label="Confezioni"><button type="button" id="b-qm" aria-label="Una in meno">−</button><span id="edq" aria-live="polite"></span><button type="button" id="b-qp" aria-label="Una in più">+</button></div></div>
       <div class="acts due"><button class="btn" type="button" id="b-finito">Finito</button><button class="btn" type="button" id="b-ricompra">Finito, da ricomprare</button><button class="btn" type="button" id="b-inlista">Metti in lista</button></div>
     </div>
-    <p class="edl" id="ednl">Nutri-Score</p>
-    <div class="seg" id="edns" role="group" aria-labelledby="ednl"></div>
-    <p class="note" id="ednt" aria-live="polite"></p>
-    <details id="edmod">
+    <div class="blocco" id="ednsbox">
+      <p class="edl" id="ednl">Nutri-Score</p>
+      <div class="seg" id="edns" role="group" aria-labelledby="ednl"></div>
+      <p class="note" id="ednt" aria-live="polite"></p>
+    </div>
+    <details id="edmod" class="blocco">
       <summary>Modifica nome, verdetto e categoria</summary>
       <label class="edl" for="edn">Nome</label>
       <input type="text" id="edn" maxlength="90">
@@ -182,7 +184,7 @@
 <input id="f-bar" type="file" accept="image/*" capture="environment" hidden>
 <input id="f-rfoto" type="file" accept="image/*" capture="environment" hidden>
 <input id="f-rpdf" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" hidden>
-<script src="js/data.js"></script>
-<script src="js/app.js"></script>
+<script src="js/data.js?v=32156ce9"></script>
+<script src="js/app.js?v=ade6236f"></script>
 </body>
 </html>

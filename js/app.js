@@ -334,19 +334,21 @@ function showResult(r,o={}){
   if(o.scan)add('scan','Scansiona un altro',v==='no');
   if(o.list)add('list','Torna ai risultati');
   if(o.q)add('find','Cerca tra i prodotti');
-  resEl.innerHTML=`<article class="res" data-v="${esc(v)}">
+  const tracce=r.traces?`<p class="note">${esc(r.traces)}${/latte|uov|pesce|crostacei|molluschi/i.test(r.traces)?' È un avviso per chi è allergico: non cambia il verdetto.':''}</p>`:'';
+  /* un riquadro per ogni cosa da leggere: verdetto, ingredienti, valori, Nutri-Score */
+  resEl.innerHTML=`<div class="scheda"><article class="res" data-v="${esc(v)}">
     <div class="vb"><strong>${esc(label(r))}</strong>${src?`<span class="src">${esc(src)}</span>`:''}</div>
     <div class="rb">
       <div><h3>${esc(r.name||'Prodotto')}</h3>${r.brand||r.ean?`<p class="note">${esc([r.brand,r.ean].filter(Boolean).join(' · '))}</p>`:''}</div>
       ${why?`<ul class="why">${why}</ul>`:''}
       ${r.alt?`<p class="alt"><b>Al suo posto</b> ${esc(r.alt)}</p>`:''}
-      ${r.traces?`<p class="note">${esc(r.traces)}${/latte|uov|pesce|crostacei|molluschi/i.test(r.traces)?' È un avviso per chi è allergico: non cambia il verdetto.':''}</p>`:''}
-      ${r.ingr?`<details${v==='no'||v==='forse'?' open':''}><summary>Ingredienti</summary><p class="ingr">${v==='si'?esc(r.ingr):mark(r.ingr)}</p></details>`:''}
-      ${nu?`<details><summary>Valori nutrizionali <small>${esc(kcal(nu))}</small></summary>${tabella(nu)}${nu.medi?`<p class="note">${esc(fonteNu(nu))}</p>`:''}</details>`:''}
-      ${LETTERA.test(r.ns)?`<details><summary>Nutri-Score ${bollo({g:r.ns},true)}</summary>${Array.isArray(r.nl)&&r.nl.length?`<p class="note">${esc(r.nl.join(' · '))}</p>`:''}<p class="note">${NSNOTA}</p></details>`:''}
+      ${r.ingr?'':tracce}
       ${acts.length?`<div class="acts">${acts.join('')}</div>`:''}
-      ${r.ean?SCHEDA(r.ean):''}
-    </div></article>`;
+    </div></article>
+    ${r.ingr?`<section class="blocco" aria-labelledby="t-ingr"><h4 class="bt" id="t-ingr">Ingredienti</h4><p class="ingr">${v==='si'?esc(r.ingr):mark(r.ingr)}</p>${tracce}</section>`:''}
+    ${nu?`<details class="blocco"><summary>Valori nutrizionali <small>${esc(kcal(nu))}</small></summary>${tabella(nu)}${nu.medi?`<p class="note">${esc(fonteNu(nu))}</p>`:''}</details>`:''}
+    ${LETTERA.test(r.ns)?`<details class="blocco"><summary>Nutri-Score ${bollo({g:r.ns},true)}</summary>${Array.isArray(r.nl)&&r.nl.length?`<p class="note">${esc(r.nl.join(' · '))}</p>`:''}<p class="note">${NSNOTA}</p></details>`:''}
+    ${r.ean?SCHEDA(r.ean):''}</div>`;
   reveal();
 }
 function showList(q,items,note){
@@ -586,7 +588,7 @@ function scivola(fg,x,poi){
   fg.animate([{transform:da},{transform:x?`translateX(${x}px)`:'translateX(0)'}],x?{duration:190,easing:'cubic-bezier(.4,0,1,1)'}:{duration:340,easing:'cubic-bezier(.2,1.1,.3,1.1)'}).finished.then(()=>poi?.(),()=>{});
 }
 $('#plist').addEventListener('pointerdown',e=>{
-  const li=e.target.closest('.it');if(sw.li||!li||!e.isPrimary||e.button>0||chiusure)return;
+  const li=e.target.closest('.it');if(!li||!e.isPrimary||e.button>0||chiusure||(sw.li&&sw.via))return; /* un dito rimasto a metà non blocca il successivo */
   sw.peek?.cancel();Object.assign(sw,{li,fg:li.querySelector('.fg'),id:e.pointerId,x:e.clientX,y:e.clientY,d:0,v:0,t:e.timeStamp,via:false,pronto:false});
 });
 $('#plist').addEventListener('pointermove',e=>{
@@ -606,15 +608,24 @@ $('#plist').addEventListener('pointermove',e=>{
 });
 function lascia(e){
   if(!sw.li||e.pointerId!==sw.id)return;
+  if(e.type==='lostpointercapture'&&e.target!==sw.li)return; /* quando la riga prende il dito, è il pulsante sotto a perderlo: non vale */
   const {li,fg,d,v,via,pronto}=sw;sw.li=null;if(!via)return;
   sw.fine=e.timeStamp;li.classList.remove('tira');
-  const it=S.pantry.get(li.dataset.id),lancio=Math.abs(v)>.6&&Math.abs(d)>40&&Math.sign(v)===Math.sign(d);
+  const it=S.pantry.get(li.dataset.id),lancio=Math.abs(v)>.5&&Math.abs(d)>40&&Math.sign(v)===Math.sign(d);
   if(e.type!=='pointerup'||!it||!(pronto||lancio)){scivola(fg,0,()=>{li.classList.remove('dx','sx','pronto');li.style.removeProperty('--p')});return}
   LS.set('dv:gesti',1);$('#gesti').hidden=true;li.classList.add('pronto');li.style.setProperty('--p',1);
   if(d>0)scivola(fg,li.offsetWidth,()=>chiudiRiga(li,()=>finitoDaRicomprare(it)));
   else{inLista(it);scivola(fg,0,()=>li.classList.remove('sx','pronto'))}
 }
-$('#plist').addEventListener('pointerup',lascia);$('#plist').addEventListener('pointercancel',lascia);
+for(const t of ['pointerup','pointercancel','lostpointercapture'])$('#plist').addEventListener(t,lascia);
+/* iPhone: touch-action da solo non sempre basta. Se il dito va di lato, la pagina non prova a scorrere */
+let t0=null;
+$('#plist').addEventListener('touchstart',e=>{const t=e.touches[0];t0=e.touches.length===1&&e.target.closest('.it')?{x:t.clientX,y:t.clientY,lato:null}:null},{passive:true});
+$('#plist').addEventListener('touchmove',e=>{
+  if(!t0)return;const t=e.touches[0],dx=t.clientX-t0.x,dy=t.clientY-t0.y;
+  if(t0.lato===null&&Math.hypot(dx,dy)>5)t0.lato=Math.abs(dx)>Math.abs(dy);
+  if(t0.lato&&e.cancelable)e.preventDefault();
+},{passive:false});
 /* finché non li usi, la prima riga mostra da sola i due gesti, una volta per visita */
 let suggerito=false;
 function suggerisciGesti(){
