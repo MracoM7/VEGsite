@@ -61,3 +61,9 @@ Foto e scontrini vengono letti sul dispositivo e non vengono caricati da nessuna
 - Dati sui prodotti: [Open Food Facts](https://world.openfoodfacts.org), licenza [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
 - Lettura di codici a barre e PDF: [ZXing](https://github.com/zxing-js/library) e [PDF.js](https://mozilla.github.io/pdf.js/).
 - Carattere: [Arimo](https://fonts.google.com/specimen/Arimo).
+
+## Licenza
+
+Copyright (C) 2026 MracoM7
+
+Il codice è aperto, con licenza [GNU AGPL](LICENSE), versione 3 o successiva: puoi usarlo, studiarlo, modificarlo e ridistribuirlo. Se pubblichi una versione modificata, anche solo come sito, devi rendere disponibile il suo codice con la stessa licenza.
