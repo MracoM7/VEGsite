@@ -15,7 +15,7 @@ const PDFW='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.mi
 const CATS=['Legumi','Proteine vegetali','Cereali e pasta','Verdura','Frutta','Alternative vegetali','Frutta secca e semi','Conserve e sughi','Condimenti e spezie','Colazione e snack','Bevande','Altro'];
 const VLAB={si:'Vegano',no:'Non vegano',forse:'Da verificare',nd:'Senza verdetto'};
 const VMIN={si:'sì',no:'no',forse:'?',nd:'–'};
-const SRC={locale:'Analisi degli ingredienti',off:'Open Food Facts',base:'Alimento comune'};
+const SRC={locale:'analisi degli ingredienti',off:'Open Food Facts',base:'elenco degli alimenti comuni'};
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
 /* impronte delle librerie esterne: se un file cambia, il browser si rifiuta di eseguirlo. Vanno aggiornate insieme alla versione */
 const SRI={
@@ -318,13 +318,13 @@ const IC={meno:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M
   cestino:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>',
   carrello:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11h10l2.2-8H6.3M9.5 19.5h.01M16.5 19.5h.01"/></svg>'};
 const row=(r,attr)=>`<button type="button" ${attr}><span class="mini ${esc(r.v)}" aria-hidden="true">${VMIN[r.v]||'–'}</span><span class="nm"><b>${esc(r.name)}</b><small>${esc([label(r),r.brand].filter(Boolean).join(' · '))}</small></span></button>`;
-const SCHEDA=e=>`<a class="lnk" href="https://world.openfoodfacts.org/product/${esc(e)}" target="_blank" rel="noopener">Scheda su Open Food Facts</a>`;
+const SCHEDA=e=>`<a class="lnk" href="https://world.openfoodfacts.org/product/${esc(e)}" target="_blank" rel="noopener" aria-label="Apri la scheda su Open Food Facts">Apri la scheda</a>`;
 let cur=null,opt={},found=null;
 /* o: come ci si è arrivati → quali strade offrire dopo.
    scan = dalla fotocamera, list = dalla lista dei risultati, q = parole cercate, retry = riprova, solo = nessuna azione */
 function showResult(r,o={}){
   cur=r;opt=o;
-  const v=r.v||'nd',src=r.src?(SRC[r.src]||'')+(r.fromHist?' · già controllato':''):'';
+  const v=r.v||'nd',src=SRC[r.src]?'Fonte: '+SRC[r.src]+(r.fromHist?' · già controllato':''):'';
   const nu=valide(r.nu?.v)?r.nu:r.src==='base'&&v==='si'?medi(r.name):null;
   const why=(r.reasons||[]).map(x=>`<li>${esc(x)}</li>`).join('');
   const acts=[],add=(a,t,p)=>acts.push(`<button class="btn${p?' pri':''}" type="button" data-a="${a}">${t}</button>`);
@@ -337,7 +337,7 @@ function showResult(r,o={}){
   const tracce=r.traces?`<p class="note">${esc(r.traces)}${/latte|uov|pesce|crostacei|molluschi/i.test(r.traces)?' È un avviso per chi è allergico: non cambia il verdetto.':''}</p>`:'';
   /* un riquadro per ogni cosa da leggere: verdetto, ingredienti, valori, Nutri-Score */
   resEl.innerHTML=`<div class="scheda"><article class="res" data-v="${esc(v)}">
-    <div class="vb"><strong>${esc(label(r))}</strong>${src?`<span class="src">${esc(src)}</span>`:''}</div>
+    <div class="vb"><strong>${esc(label(r))}</strong></div>
     <div class="rb">
       <div><h3>${esc(r.name||'Prodotto')}</h3>${r.brand||r.ean?`<p class="note">${esc([r.brand,r.ean].filter(Boolean).join(' · '))}</p>`:''}</div>
       ${why?`<ul class="why">${why}</ul>`:''}
@@ -348,7 +348,7 @@ function showResult(r,o={}){
     ${r.ingr?`<section class="blocco" aria-labelledby="t-ingr"><h4 class="bt" id="t-ingr">Ingredienti</h4><p class="ingr">${v==='si'?esc(r.ingr):mark(r.ingr)}</p>${tracce}</section>`:''}
     ${nu?`<details class="blocco"><summary>Valori nutrizionali <small>${esc(kcal(nu))}</small></summary>${tabella(nu)}${nu.medi?`<p class="note">${esc(fonteNu(nu))}</p>`:''}</details>`:''}
     ${LETTERA.test(r.ns)?`<details class="blocco"><summary>Nutri-Score ${bollo({g:r.ns},true)}</summary>${Array.isArray(r.nl)&&r.nl.length?`<p class="note">${esc(r.nl.join(' · '))}</p>`:''}<p class="note">${NSNOTA}</p></details>`:''}
-    ${r.ean?SCHEDA(r.ean):''}</div>`;
+    ${src||r.ean?`<footer class="fonte">${src?`<span>${esc(src)}</span>`:''}${r.ean?SCHEDA(r.ean):''}</footer>`:''}</div>`; /* la fonte in fondo: sotto il verdetto disturbava */
   reveal();
 }
 function showList(q,items,note){
