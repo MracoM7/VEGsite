@@ -77,7 +77,7 @@
     </section>
     <details class="fold" id="imp">
       <summary><svg class="i" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><span>Importa uno scontrino</span></summary>
-      <p class="note">Di qualsiasi supermercato: fotografa quello di carta, ben disteso e con tutte le righe dei prodotti, oppure carica il PDF o lo screenshot di quello digitale. La foto resta sul telefono; i nomi dubbi li cerco su Open Food Facts.</p>
+      <p class="note">Di qualsiasi supermercato: fotografa quello di carta, ben disteso e con tutte le righe dei prodotti, oppure carica il PDF o lo screenshot di quello digitale. La foto resta sul telefono; i nomi dei prodotti li cerco su Open Food Facts.</p>
       <div class="acts" id="imp-acts">
         <button class="btn pri" type="button" id="b-rfoto">Fotografa</button>
         <button class="btn" type="button" id="b-rpdf">PDF o immagine</button>
@@ -96,6 +96,11 @@
       </div>
     </details>
 
+    <section class="card" id="nsbox" aria-labelledby="nsh" hidden>
+      <details><summary id="nsh">Nutri-Score</summary><p class="note">Confronta prodotti dello stesso tipo: A è il migliore, E il peggiore. Non dice se un prodotto è vegano. Il bordo tratteggiato indica una stima, fatta solo per gli alimenti semplici.</p></details>
+      <div id="nsrow"></div>
+      <p class="note" id="nsnota"></p>
+    </section>
     <div id="plist"></div>
     <div class="toolbar" id="ptools" hidden>
       <span class="note" id="psum"></span>
@@ -163,6 +168,9 @@
     <button class="lnk" type="button" id="b-edcerca">Cerca prodotti con questo nome</button>
     <p class="edl" id="edvl">È vegano?</p>
     <div class="seg" id="edv" role="group" aria-labelledby="edvl"><button type="button" data-v="si">Vegano</button><button type="button" data-v="forse">Da verificare</button><button type="button" data-v="no">Non vegano</button></div>
+    <p class="edl" id="ednl">Nutri-Score</p>
+    <div class="seg" id="edns" role="group" aria-labelledby="ednl"></div>
+    <p class="note" id="ednt" aria-live="polite"></p>
     <label class="edl" for="edc">Categoria</label>
     <select id="edc"></select>
     <div class="acts"><button class="btn pri" type="submit">Salva</button><button class="btn" type="button" id="b-edx">Annulla</button></div>

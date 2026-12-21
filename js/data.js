@@ -136,3 +136,8 @@ todis:['Todis',/\btodis\b/,"I Tesori del Forno|Verde Amore|L'Arte delle Speciali
 unes:['Unes',/\bunes\b|\bviaggiator goloso\b/,'Il Viaggiator Goloso|Viaggiator Goloso|U2'],
 iper:['Iper',/\biper\b/,''],
 };
+
+/* Nutri-Score tipico degli alimenti semplici: chiave INGR → [lettera, percentuale di prodotti simili che ce l'hanno].
+   Calcolato il 2026-12-21 sui prodotti venduti in Italia di Open Food Facts: solo con almeno 13 prodotti, d'accordo per il 70% o più.
+   Hummus, bevande vegetali, burger, pane e simili restano fuori apposta: cambia troppo da marca a marca. */
+const NUTRI={farro:['a',77],riso:['b',97],bulgur:['a',93],couscous:['a',86],quinoa:['a',83],gnocchi:['c',86],piadina:['d',72],farinaceci:['a',100],ceci:['b',73],lenticchie:['a',70],piselli:['a',95],lenticchierosse:['a',100],tempeh:['a',92],tofu:['a',100],passata:['a',72],pomodori:['a',77],spinaci:['a',92],carote:['a',85],funghi:['a',70],insalata:['a',93],olio:['b',86],soia:['e',95]};

@@ -38,6 +38,8 @@ I prodotti controllati su Open Food Facts restano nella cronologia, così la vol
 
 Aggiungi quello che hai in casa scrivendolo, anche più cose separate da virgola, con i suggerimenti che compaiono mentre scrivi, oppure importa lo scontrino di qualsiasi supermercato: fotografa quello di carta, carica il PDF o un'immagine (JPEG, PNG, WebP) di quello digitale, oppure incolla il testo. Il negozio viene riconosciuto dallo scontrino e puoi cambiarlo: serve a capire i nomi abbreviati, cercandoli tra i marchi di quel supermercato. Prima di aggiungere i prodotti puoi rivederli, togliere quelli che non ti servono e correggere nome, verdetto e categoria. Le correzioni valgono anche per gli scontrini successivi. I prodotti già in dispensa si modificano toccandone il nome.
 
+In cima trovi il riepilogo dei **Nutri-Score** di quello che hai in casa: tocca una lettera per vedere quali prodotti ce l'hanno. Il punteggio arriva da Open Food Facts quando il prodotto è riconosciuto, oppure lo scegli tu dalla confezione. Per gli alimenti semplici, come ceci o riso, il bordo tratteggiato indica una stima basata sui prodotti simili.
+
 Per una buona lettura fotografa lo scontrino ben disteso, con luce uniforme e con tutte le righe dei prodotti.
 
 ### Ricette
@@ -54,12 +56,13 @@ Il verdetto è indicativo: **per allergie o dubbi conta sempre l'etichetta**.
 - Gli ingredienti vengono riconosciuti in automatico dal testo, quindi qualche errore è possibile.
 - Le diciture "può contenere tracce di…" non rendono un prodotto non vegano.
 - Calorie e proteine delle ricette sono stime su valori nutrizionali medi.
+- Il Nutri-Score confronta prodotti dello stesso tipo e non dice se un prodotto è vegano. Può essere diverso da quello stampato sulla confezione, se i dati su Open Food Facts non sono aggiornati.
 
 ## I tuoi dati
 
 Dispensa, lista della spesa, cronologia, correzioni e filtri restano nel browser del tuo dispositivo e non vengono salvati altrove. Per lo stesso motivo non passano da un telefono all'altro e si perdono se cancelli i dati del browser.
 
-Le immagini della fotocamera, le foto e gli scontrini vengono letti sul dispositivo e non vengono caricati da nessuna parte. Quando cerchi un prodotto, il nome o il codice viene inviato a Open Food Facts; lo stesso vale per i nomi dubbi letti da uno scontrino, insieme al negozio. Il sito scarica inoltre il carattere da Google Fonts e, solo quando servono, gli strumenti per leggere codici a barre, PDF e foto degli scontrini da jsDelivr e cdnjs.
+Le immagini della fotocamera, le foto e gli scontrini vengono letti sul dispositivo e non vengono caricati da nessuna parte. Quando cerchi un prodotto, il nome o il codice viene inviato a Open Food Facts; lo stesso vale per i nomi dei prodotti letti da uno scontrino, insieme al negozio. Il sito scarica inoltre il carattere da Google Fonts e, solo quando servono, gli strumenti per leggere codici a barre, PDF e foto degli scontrini da jsDelivr e cdnjs.
 
 ## Crediti
 
