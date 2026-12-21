@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VEGsite</title>
-<meta name="claude:search" content="App da telefono, tutta in italiano, per controllare se un prodotto alimentare è vegano partendo dal nome, dal codice a barre, dalla foto dell'etichetta o dagli ingredienti incollati. Tiene una dispensa che si riempie a mano o leggendo lo scontrino Lidl e propone ricette vegane per pranzo e cena con filtro sulle calorie e porzioni adattate. Interfaccia verde con tre schede in basso: Controlla, Dispensa, Ricette. Simile a Vegan Oasis, 321 Vegan, Yuka o Open Food Facts.">
+<meta name="description" content="App web vegana in italiano: controlla se un prodotto è vegano, tiene la dispensa e propone ricette con quello che hai in casa.">
 <meta name="theme-color" content="#0f110c">
 <script>try{const t=JSON.parse(localStorage.getItem("dv:theme"));if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch{}</script>
 <link rel="icon" type="image/png" href="logo.png">
@@ -16,8 +16,7 @@
 <body>
 <header class="bar"><div class="w">
   <span class="brand" role="img" aria-label="VEGsite"><span class="tile">veg</span>site</span>
-  <span id="sync" class="sync" role="status">Avvio…</span>
-  <claude-share></claude-share>
+  <span class="sync">Sul telefono</span>
   <button id="b-theme" class="ico" type="button"><svg class="i sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M5.6 18.4l1.1-1.1M17.3 6.7l1.1-1.1"/></svg><svg class="i moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
 </div></header>
 
@@ -32,7 +31,6 @@
     </form>
     <div class="shots">
       <button class="shot" type="button" id="b-bar"><svg class="i" viewBox="0 0 24 24"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M7 8v8M10 8v8M14 8v8M17 8v8"/></svg>Fotografa il codice a barre</button>
-      <button class="shot" type="button" id="b-lab" data-ai-img hidden><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Fotografa gli ingredienti</button>
     </div>
   </div></div>
 
@@ -68,9 +66,8 @@
 
     <details class="fold" id="imp">
       <summary><svg class="i" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><span>Importa lo scontrino Lidl</span></summary>
-      <p class="note" id="imp-note">Carica lo scontrino digitale dell'app Lidl Plus (screenshot o PDF) oppure incolla il testo. Ti faccio rivedere i prodotti prima di aggiungerli.</p>
+      <p class="note">Carica il PDF dello scontrino digitale Lidl Plus o incolla il testo: riconosco le righe con il prezzo e ti faccio rivedere i prodotti.</p>
       <div class="acts" id="imp-acts">
-        <button class="btn" type="button" id="b-rimg" data-ai-img hidden>Foto o screenshot</button>
         <button class="btn" type="button" id="b-rpdf">PDF</button>
         <button class="btn" type="button" id="b-rtxt">Incolla testo</button>
       </div>
@@ -116,8 +113,7 @@
       <label class="sw"><input id="f-fit" type="checkbox"> Adatta le porzioni alle calorie</label>
       <label class="sw"><input id="f-prot" type="checkbox"> Almeno 20 g di proteine</label>
     </details>
-    <div class="rinfo"><span class="note" id="rcount"></span><button class="btn pri" type="button" id="b-ai" data-ai hidden><svg class="i" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>Idee da Claude</button></div>
-    <div id="aibox"></div>
+    <div class="rinfo"><span class="note" id="rcount"></span></div>
     <div id="rlist" class="rlist"></div>
     <p class="note" style="margin:18px 0 8px">Calorie e proteine sono stime su valori nutrizionali medi, con pesi a crudo e legumi in scatola sgocciolati.</p>
   </div>
@@ -133,8 +129,6 @@
 <div id="toast" class="toast" role="status" hidden><span id="toastmsg"></span><button type="button" id="toastbtn" hidden></button></div>
 
 <input id="f-bar" type="file" accept="image/*" capture="environment" hidden>
-<input id="f-lab" type="file" accept="image/*" capture="environment" hidden>
-<input id="f-rimg" type="file" accept="image/*" multiple hidden>
 <input id="f-rpdf" type="file" accept="application/pdf,.pdf" hidden>
 <script src="js/data.js"></script>
 <script src="js/app.js"></script>

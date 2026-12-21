@@ -36,13 +36,12 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .scroll::-webkit-scrollbar{display:none}
 .scroll>*{flex:none}
 
-.bar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 93%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);padding-top:env(safe-area-inset-top);--claude-color:var(--ink);--claude-background:var(--s2)}
+.bar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 93%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);padding-top:env(safe-area-inset-top)}
 .bar .w{display:flex;align-items:center;gap:8px;min-height:60px}
 .brand{display:flex;align-items:center;gap:4px;font:400 25px/1 var(--f);letter-spacing:-.03em;transform:var(--stretto);transform-origin:left}
 .brand .tile{display:grid;place-items:center;height:36px;padding:0 9px 4px;border-radius:12px/10px;background:var(--brat);color:var(--k)}
 .sync{margin-left:auto;font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sync::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--mut);flex:none}
-.sync.ok::before{background:var(--brat)}.sync.warn::before{background:var(--c-forse)}
+.sync::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--brat);flex:none}
 .ico{display:grid;place-items:center;width:44px;height:44px;margin-right:-10px;padding:0;border:0;border-radius:50%;background:none;color:var(--mut);flex:none}
 .ico .moon,:root[data-theme=light] .ico .sun{display:none}:root[data-theme=light] .ico .moon{display:block}
 
@@ -74,8 +73,6 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .why{margin:0;padding-left:20px;display:grid;gap:4px}.why li::marker{color:var(--mut)}
 .rb details summary{color:var(--ok);font-weight:700;font-size:15px;min-height:44px;display:flex;align-items:center}
 .rb .ingr{font-size:14px;color:var(--mut)}
-.srcs{font-size:14px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 12px}
-.srcs a{color:var(--ok)}
 .pend{display:flex;align-items:center;gap:12px;padding:16px}
 .spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--s2);border-top-color:var(--brat);animation:sp .9s linear infinite;flex:none}
 @keyframes sp{to{transform:rotate(1turn)}}
@@ -134,12 +131,9 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .kc{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .kc input{width:92px;min-height:46px;padding:6px 12px}
 .sw{display:flex;align-items:center;gap:12px;min-height:48px}
-.rinfo{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0 10px}
+.rinfo{margin:18px 0 10px}
 .rlist{display:grid;gap:10px}
 .rc{padding:16px 16px 4px;border-radius:var(--r);background:var(--s1)}
-.rc.ai{box-shadow:inset 0 0 0 1.5px var(--brat)}
-.rc.ai:has(.pend){padding-bottom:16px}
-#aibox:not(:empty){margin-bottom:10px}
 .rh{display:flex;align-items:flex-start;gap:14px}
 .rh h3{font-size:20px;flex:1;text-wrap:balance}
 .kcal{flex:none;font:400 27px/1 var(--f);letter-spacing:-.045em;text-align:end}
@@ -153,7 +147,6 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .dosi{margin:2px 0 14px;padding:0;list-style:none;columns:2 200px}
 .dosi li{padding:3px 0;break-inside:avoid}
 .rc ol{margin:0 0 14px;padding-left:22px;display:grid;gap:8px}.rc ol li::marker{color:var(--mut)}
-.tag{font-size:13px;padding:2px 9px;border-radius:99px;background:var(--brat);color:var(--k);vertical-align:middle}
 
 .view{animation:entra .2s ease-out}
 @keyframes entra{from{opacity:0}}
