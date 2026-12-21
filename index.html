@@ -77,7 +77,7 @@
     </section>
     <details class="fold" id="imp">
       <summary><svg class="i" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><span>Importa uno scontrino</span></summary>
-      <p class="note">Di qualsiasi supermercato: fotografa quello di carta, ben disteso e con tutte le righe dei prodotti, oppure carica il PDF o lo screenshot di quello digitale. La foto resta sul telefono.</p>
+      <p class="note">Di qualsiasi supermercato: fotografa quello di carta, ben disteso e con tutte le righe dei prodotti, oppure carica il PDF o lo screenshot di quello digitale. La foto resta sul telefono; i nomi dubbi li cerco su Open Food Facts.</p>
       <div class="acts" id="imp-acts">
         <button class="btn pri" type="button" id="b-rfoto">Fotografa</button>
         <button class="btn" type="button" id="b-rpdf">PDF o immagine</button>
@@ -89,9 +89,10 @@
       </div>
       <div id="rstat" role="status"></div>
       <div id="rrev" hidden>
+        <div class="riga"><label for="rneg">Negozio</label><select id="rneg"></select></div>
         <ul id="revlist" class="rev"></ul>
         <div class="acts"><button class="btn pri" type="button" id="b-radd">Aggiungi</button><button class="btn" type="button" id="b-rcancel">Annulla</button></div>
-        <button class="lnk" type="button" id="b-rfix">Qualche nome è sbagliato? Correggi il testo</button>
+        <button class="lnk" type="button" id="b-rfix">Manca qualcosa? Correggi il testo letto</button>
       </div>
     </details>
 
@@ -152,6 +153,21 @@
 <div id="toast" class="toast" role="status" hidden><span id="toastmsg"></span><button type="button" id="toastbtn" hidden></button></div>
 
 <!-- ============ FOTOCAMERA ============ -->
+<dialog id="edit" class="sheet" aria-labelledby="edh">
+  <form id="edform" autocomplete="off">
+    <h2 id="edh" tabindex="-1" autofocus>Modifica prodotto</h2>
+    <p class="note" id="edo"></p>
+    <label class="edl" for="edn">Nome</label>
+    <input type="text" id="edn" maxlength="90">
+    <div id="edsim" aria-live="polite"></div>
+    <button class="lnk" type="button" id="b-edcerca">Cerca prodotti con questo nome</button>
+    <p class="edl" id="edvl">È vegano?</p>
+    <div class="seg" id="edv" role="group" aria-labelledby="edvl"><button type="button" data-v="si">Vegano</button><button type="button" data-v="forse">Da verificare</button><button type="button" data-v="no">Non vegano</button></div>
+    <label class="edl" for="edc">Categoria</label>
+    <select id="edc"></select>
+    <div class="acts"><button class="btn pri" type="submit">Salva</button><button class="btn" type="button" id="b-edx">Annulla</button></div>
+  </form>
+</dialog>
 <dialog id="scan" class="scan" aria-label="Scansiona il codice a barre">
   <video id="scanv" playsinline muted></video>
   <div class="mirino" aria-hidden="true"></div>

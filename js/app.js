@@ -32,7 +32,12 @@ const SYN=[];for(const [k,d] of Object.entries(INGR))for(const s of d[4].split('
 SYN.sort((a,b)=>b[0].length-a[0].length);
 function matchKey(name){const n=' '+norm(name).replace(/[^a-z0-9%' ]+/g,' ').replace(/\s+/g,' ')+' ';for(const [s,k] of SYN)if(n.includes(' '+s))return k;return null}
 const CATKW=[['Frutta',/\b(mel[ae]|banan|aranc|mandarin|clementin|kiwi|per[ae]\b|uva|fragol|frutti di bosco|mirtill|ananas|limon|pompelm|frutta)/],['Colazione e snack',/\b(biscott|cracker|grissin|tarall|cereali|muesli|granola|fette biscottate|cioccolat|merendin|barrett|patatin|chips|marmellat|confettur|crema spalmabile|fiocchi d'avena|avena)/],['Bevande',/\b(succo|bibita|acqua|birra|vino|caffe|te |tisana|aranciata|cola|spremuta)/],['Verdura',/\b(verdur|ortagg|minestrone|carciof|asparag|finocch|ravanell|rape|barbabietol|germogli)/],['Condimenti e spezie',/\b(sale|zucchero|aceto|senape|ketchup|maionese|dado|brodo|spezi)/]];
-function catFor(k,n){if(k)return INGR[k][3];const t=norm(n)+' ';for(const [c,re] of CATKW)if(re.test(t))return c;return 'Altro'}
+function catFor(k,n){if(k)return INGR[k][3];const t=norm(n)+' ';
+  if(VEG.test(parole(n))){
+    if(/affettat|wurstel|salam|prosciutt|bresaol|mortadell|cotolett|nugget|polpett|salsicc|burger|macinat|straccett|bocconcin|spezzatin|ragu/.test(t))return 'Proteine vegetali';
+    if(/formagg|yogurt|latte|panna|mozzarell|burro|bevanda|gelato/.test(t))return 'Alternative vegetali';
+  }
+  for(const [c,re] of CATKW)if(re.test(t))return c;return 'Altro'}
 
 /* analisi testuale degli ingredienti */
 const PQ_DI="cacao|karite|semi|grano|frumento|funghi|ceci|lupini|girasole|piselli";
@@ -96,10 +101,18 @@ function mark(raw){
   for(const [a,b,v] of hits){if(a<i)continue;out+=esc(raw.slice(i,a))+`<mark class="${v}">${esc(raw.slice(a,b))}</mark>`;i=b}
   return out+esc(raw.slice(i));
 }
-function guessV(n,k){const a=analyze(n);if(a.v==='no')return 'no';if(k&&INGR[k][5]==='s')return 'si';if(a.v==='forse'||k)return 'forse';return null}
+/* Nome di un prodotto (non una lista ingredienti): "affettato veg. salame" non è carne.
+   "vegano" basta; "veg." e "vegetale" no, perché possono voler dire vegetariano: con uova o latte */
+const parole=t=>norm(t).replace(/[^a-z0-9]+/g,' ').trim();
+const VEGW='vegan[aeio]?|vegetal[ei]|vegetarian[aeio]|veget|veggie|veg|plant based',VEG=new RegExp(`\\b(${VEGW})\\b`);
+function guessV(n,k){
+  const t=parole(n);
+  if(/\b(vegan[aeio]?|plant based)\b/.test(t)&&!/\b(non vegan|vegetarian)/.test(t))return 'si';
+  if(VEG.test(t))return k&&INGR[k][5]==='s'?'si':'forse';
+  const a=analyze(n);if(a.v==='no')return 'no';if(k&&INGR[k][5]==='s')return 'si';if(a.v==='forse'||k)return 'forse';return null}
 
 /* ---------- Stato e salvataggio ---------- */
-const S={pantry:new Map(),checks:new Map(),spesa:new Map(),review:[]};
+const S={pantry:new Map(),checks:new Map(),spesa:new Map(),review:[],neg:''};
 const store={
   init(){for(const k of ['spesa','pantry','checks']){S[k].clear();for(const it of LS.get('dv:'+k)||[])if(it?.id)S[k].set(it.id,it)}draw('pantry');draw('checks')},
   put(kind,...items){for(const it of items)S[kind].set(it.id,it);this.save(kind)},
@@ -129,12 +142,17 @@ async function offProduct(ean){const j=await offGet(`https://world.openfoodfacts
 /* ricerca per nome: il servizio dedicato di Open Food Facts. /cgi/search.pl non va usato: agli anonimi risponde 503.
    La query è in sintassi Lucene, quindi dal testo passano solo lettere, numeri e apostrofi, in minuscolo (AND, OR, NOT) */
 const senzaLingua=t=>String(t).replace(/^\w\w:/,'');
-async function offSearch(q){
-  q=q.toLowerCase().replace(/[^\p{L}\p{N}']+/gu,' ').trim();if(!q)return [];
-  const j=await offGet(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q+' countries:"en:italy"')}&langs=it&page_size=10&fields=code,product_name,product_name_it,brands,labels,allergens,ingredients_text,ingredients_text_it,ingredients_analysis_tags`);
+async function offCerca(q,quanti){
+  const j=await offGet(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q+' countries:"en:italy"')}&langs=it&page_size=${quanti}&fields=code,product_name,product_name_it,brands,labels,allergens,ingredients_text,ingredients_text_it,ingredients_analysis_tags`);
   if(j===undefined)return undefined;
   return (Array.isArray(j?.hits)?j.hits:[]).filter(p=>/^\d+$/.test(p.code)&&(p.product_name_it||p.product_name))
     .map(p=>({...p,brands:cap(senzaLingua([].concat(p.brands||'')[0])),labels_tags:p.labels,allergens_tags:p.allergens}));
+}
+async function offSearch(q){
+  q=q.toLowerCase().replace(/[^\p{L}\p{N}']+/gu,' ').trim();if(!q)return [];
+  /* "affettato vegano": la parola può mancare dal nome del prodotto, vale anche l'etichetta */
+  const senza=q.replace(new RegExp(`\\b(${VEGW})\\b`,'g'),' ').trim();
+  return offCerca(senza&&senza!==q?senza+' (veg* OR labels:"en:vegan" OR labels:"en:vegetarian")':q,10);
 }
 const TRACCE={nuts:'frutta a guscio',milk:'latte',eggs:'uova',soybeans:'soia',gluten:'glutine',peanuts:'arachidi','sesame-seeds':'sesamo',celery:'sedano',mustard:'senape',fish:'pesce',crustaceans:'crostacei',molluscs:'molluschi',lupin:'lupini','sulphur-dioxide-and-sulphites':'solfiti'};
 function fromOFF(p,ean){
@@ -307,6 +325,7 @@ function saveCheck(r){
 const ALT={'Latte e derivati':'bevanda e yogurt di soia o avena, panna vegetale, lievito alimentare invece del formaggio grattugiato.','Uova':'farina di ceci e acqua per le frittate, banana schiacciata o semi di lino nei dolci.','Prodotti delle api':"sciroppo d'agave, d'acero o malto di riso.",'Gelatina o collagene':'agar agar.','Carne o grassi animali':'legumi, tofu, seitan o tempeh.','Pesce o frutti di mare':'ceci schiacciati, tofu e alga nori per il sapore di mare.'};
 function localName(q){
   const a=analyze(q),k=matchKey(q),r={name:cap(q),src:'base',q};
+  if(a.v==='no'&&VEG.test(parole(q)))return {...r,v:'nd',src:'',reasons:['Non ho trovato questo prodotto.']}; /* "salame vegano": si cerca tra i prodotti */
   if(a.v==='no')return {...r,v:'no',reasons:a.non,alt:ALT[Object.keys(ALT).find(l=>a.non[0].startsWith(l))]};
   if(a.v==='forse')return {...r,v:'forse',src:'',reasons:a.may};
   if(k)return INGR[k][5]==='s'?{...r,v:'si',reasons:[`${INGR[k][0]}: prodotto vegetale di base.`]}:{...r,v:'forse',reasons:[`${INGR[k][0]}: a volte contiene latte, uova o strutto. Controlla gli ingredienti.`]};
@@ -397,7 +416,7 @@ function addItems(list){
     const name=cap(x.n);if(!name)continue;
     const id='p'+slug(name),k=x.k!==undefined&&x.k!==null&&INGR[x.k]?x.k:matchKey(name);
     const old=out.get(id)||S.pantry.get(id),q=Math.max(1,x.q|0||1);
-    out.set(id,old?{...old,q:(old.q||1)+q,t:Date.now()}:{id,n:name,k:k||null,c:x.c&&CATS.includes(x.c)?x.c:catFor(k,name),v:x.v||guessV(name,k),q,t:Date.now()});
+    out.set(id,old?{...old,q:(old.q||1)+q,t:Date.now()}:{id,n:name,k:k||null,c:x.c&&CATS.includes(x.c)?x.c:catFor(k,name),v:x.v||guessV(name,k),q,t:Date.now(),...(x.l?{l:x.l}:{})});
   }
   if(out.size)store.put('pantry',...out.values());
   return out.size;
@@ -421,7 +440,7 @@ function renderPantry(){
   $('#ptools').hidden=!items.length;const nv=items.filter(i=>i.v==='no').length;$('#psum').textContent=nv?(nv===1?'1 prodotto non vegano, escluso dalle ricette':`${nv} prodotti non vegani, esclusi dalle ricette`):'';
   if(!items.length){$('#plist').innerHTML=`<div class="empty">La dispensa è vuota. Aggiungi quello che hai e in Ricette trovi subito cosa puoi cucinare.</div>`;return}
   const g={};for(const it of items)(g[it.c||'Altro']??=[]).push(it);
-  $('#plist').innerHTML=CATS.filter(c=>g[c]).map(c=>`<div class="grp"><h3 class="sec">${esc(c)}</h3><div class="items">${g[c].sort((a,b)=>a.n.localeCompare(b.n,'it')).map(it=>`<span class="it"><span>${esc(it.n)}</span>${it.q>1?`<em>×${it.q}</em>`:''}${it.v==='no'?'<span class="bad">non vegano</span>':it.v==='forse'?'<span class="meh">?</span>':''}<button class="x" type="button" data-p="${esc(it.id)}" aria-label="${it.q>1?'Togli una confezione di':'Togli'} ${esc(it.n)}">${it.q>1?'−':'×'}</button></span>`).join('')}</div></div>`).join('');
+  $('#plist').innerHTML=CATS.filter(c=>g[c]).map(c=>`<div class="grp"><h3 class="sec">${esc(c)}</h3><div class="items">${g[c].sort((a,b)=>a.n.localeCompare(b.n,'it')).map(it=>`<span class="it"><button class="nome" type="button" data-e="${esc(it.id)}" aria-label="Modifica ${esc(it.n)}">${esc(it.n)}</button>${it.q>1?`<em>×${it.q}</em>`:''}${it.v==='no'?'<span class="bad">non vegano</span>':it.v==='forse'?'<span class="meh">?</span>':''}<button class="x" type="button" data-p="${esc(it.id)}" aria-label="${it.q>1?'Togli una confezione di':'Togli'} ${esc(it.n)}">${it.q>1?'−':'×'}</button></span>`).join('')}</div></div>`).join('');
 }
 $('#addform').addEventListener('submit',e=>{
   e.preventDefault();const v=$('#addq').value;const parts=v.split(/[,;\n]+/).map(s=>s.trim()).filter(Boolean);
@@ -436,6 +455,7 @@ $('#sugg').addEventListener('click',e=>{
   addItems([{n:INGR[k][0],k}]);toast(`${INGR[k][0]} aggiunto`);
 });
 $('#plist').addEventListener('click',e=>{
+  const m=e.target.closest('[data-e]');if(m){modificaDispensa(S.pantry.get(m.dataset.e));return}
   const b=e.target.closest('[data-p]');if(!b)return;const it=S.pantry.get(b.dataset.p);if(!it)return;
   if(it.q>1)store.put('pantry',{...it,q:it.q-1});
   else{store.del('pantry',it.id);toast(`${it.n} tolto`,'Annulla',()=>store.put('pantry',it))}
@@ -506,18 +526,143 @@ function parseLocal(txt){
   }
   return [...m.values()].map(x=>({...x,sel:x.v!=='no'}));
 }
-function showReview(list){
-  S.review=list;rStat(list.length?`Ho trovato ${list.length} prodott${list.length===1?'o':'i'}: togli la spunta a quelli che non vuoi aggiungere.`:'');
-  $('#revlist').innerHTML=list.map((x,i)=>`<li><label><input type="checkbox" data-i="${i}" ${x.sel?'checked':''}><span style="flex:1">${esc(x.n)}${x.q>1?` ×${x.q}`:''}<span class="o">${esc([x.c,x.o].filter(Boolean).join(' · '))}</span></span>${x.v==='no'?'<span class="bad" style="color:var(--tom);font-size:12px;font-weight:600">non vegano</span>':x.v==='forse'?'<span style="color:var(--amb);font-size:12px;font-weight:600">da verificare</span>':''}</label></li>`).join('');
-  $('#rrev').hidden=!list.length;updRadd();
+/* ---------- Negozio e riconoscimento dei prodotti ---------- */
+function trovaNegozio(t){
+  const righe=String(t).slice(0,60000).split('\n').map(r=>norm(r).replace(/\bsoc(ieta|\.)? ?coop(erativa|\.)?/g,' ').replace(/\s+/g,' ').trim()).filter(r=>r&&!PREZZO.test(r));
+  for(const r of righe)for(const id in NEGOZI)if(NEGOZI[id][1].test(r))return id;
+  return '';
 }
+const marchi=id=>id?NEGOZI[id][2].split('|').filter(Boolean):[];
+/* parole che contano in un nome, senza "veg", formati e marchi del negozio (nella ricerca il marchio è un campo a parte) */
+const VUOTE=new Set('con per del dei dal dello della delle degli alla alle allo agli gusto tipo conf pezzi fresco fresca freschi fresche senza'.split(' '));
+function chiavi(n,neg){
+  let t=` ${parole(n)} `;for(const m of [NEGOZI[neg]?.[0],...marchi(neg)])if(m)t=t.replaceAll(` ${parole(m)} `,' ');
+  return [...new Set(t.replace(new RegExp(`\\b(${VEGW})\\b`,'g'),' ').split(' ').filter(w=>w.length>2&&!/\d/.test(w)&&!VUOTE.has(w)))].slice(0,5);
+}
+const radice=w=>w.length>4?w.slice(0,-1):w;
+/* tutte le parole dello scontrino devono esserci nel nome del prodotto; quelle abbreviate col punto bastano come inizio */
+function combacia(n,k,r){
+  const p=parole(r.name+' '+(r.brand||'')).split(' '),corte=new Set((norm(n).match(/[a-z]{3,}(?=\.)/g)||[]));
+  return k.every(w=>p.some(x=>w.length>4||corte.has(w)?x.startsWith(radice(w)):x===w||(x.length===w.length&&x.slice(0,-1)===w.slice(0,-1))));
+}
+const gruppo=k=>`(${k.map(w=>w.length>4?`(${w} OR ${radice(w)}*)`:`${w}*`).join(' AND ')})`;
+function delNegozio(id){
+  if(!id)return '';const n=NEGOZI[id][0],nomi=[...new Set([n,n.toLowerCase(),n.toUpperCase()])],m=[...new Set([...nomi,slug(n),...marchi(id).flatMap(b=>[b,slug(b)])])];
+  return ` AND (stores:(${nomi.map(x=>`"${x}"`).join(' OR ')}) OR brands:(${m.map(x=>`"xx:${x}"`).join(' OR ')}))`;
+}
+const diversi=l=>{const m=new Map();for(const r of l){const k=[parole(r.name),parole(r.brand),r.v].join('|');if(!m.has(k))m.set(k,r)}return [...m.values()]};
+const prodotti=l=>l.map(p=>fromOFF(p,String(p.code)));
+/* confronta una riga con i prodotti trovati: il verdetto cambia solo se tutti quelli che combaciano sono d'accordo */
+function abbina(x,trovati,neg){
+  const n=x.base.n,k=chiavi(n,neg),veg=VEG.test(parole(n));let c=trovati.filter(r=>combacia(n,k,r));
+  if(veg){const v=c.filter(r=>r.v==='si'||VEG.test(parole(r.name)));if(v.length)c=v}
+  c.sort((a,b)=>a.name.length-b.name.length);x.sim=diversi(c).slice(0,6);
+  const certi=c.filter(r=>r.v!=='nd'),tutti=v=>certi.every(r=>r.v===v);
+  /* un solo prodotto simile non basta, a meno che il nome sia proprio quello */
+  const uno=certi.length===1&&!veg&&chiavi(certi[0].name,neg).length!==k.length;
+  if(uno||certi.length<(neg?1:3)||!(veg||k.length>1)){if(certi.length&&!x.v)x.v='forse';return}
+  if(tutti('si'))x.v=x.base.v==='no'?'forse':'si';
+  else if(tutti('no'))x.v=veg?'forse':'no';
+  else{x.v='forse';return}
+  if(neg&&k.length>1&&new Set(c.map(r=>parole(r.name))).size===1){x.n=c[0].name;x.da=c[0].brand;x.k=matchKey(x.n)||x.base.k;x.c=catFor(x.k,x.n)}
+}
+/* correzioni fatte a mano: "negozio|nome sullo scontrino" → nome, verdetto e categoria giusti */
+const chiaveN=(neg,x)=>`${neg}|${parole(x.base.n)}`;
+function impara(l,{n,v,c}){const m=LS.get('dv:nomi')||{};delete m[l];m[l]={n,v,c};const k=Object.keys(m);for(const x of k.slice(0,Math.max(0,k.length-500)))delete m[x];LS.set('dv:nomi',m)}
+let giroR=0;
+async function riconosci(){
+  const giro=++giroR,neg=S.neg,noti=LS.get('dv:nomi')||{};
+  for(const x of S.review){
+    if(!x.mano){
+      const m=noti[chiaveN(neg,x)]||noti[chiaveN('',x)];Object.assign(x,x.base,{sim:null,da:'',noto:false});
+      if(typeof m?.n==='string'){const k=matchKey(m.n);Object.assign(x,{n:m.n,k,v:['si','forse','no'].includes(m.v)?m.v:guessV(m.n,k),c:CATS.includes(m.c)?m.c:catFor(k,m.n),noto:true})}
+    }
+    if(!x.tocco)x.sel=x.v!=='no';
+  }
+  /* solo i nomi dubbi, prima quelli "veg.", al massimo due richieste per scontrino */
+  const peso=x=>VEG.test(parole(x.base.n))?0:x.v==='no'?2:1;
+  const dubbi=S.review.filter(x=>!x.mano&&!x.noto&&x.v!=='si'&&(neg||x.v!=='no')&&chiavi(x.base.n,neg).length).sort((a,b)=>peso(a)-peso(b)).slice(0,24);
+  drawReview(dubbi.length?'Riconosco i prodotti…':'');if(!dubbi.length)return;
+  const blocchi=[dubbi.slice(0,12),dubbi.slice(12)].filter(b=>b.length);
+  const esiti=await Promise.all(blocchi.map(b=>offCerca(`(${b.map(x=>gruppo(chiavi(x.base.n,neg))).join(' OR ')})${delNegozio(neg)}`,100)));
+  if(giro!==giroR||!S.review.length)return;
+  blocchi.forEach((b,i)=>{if(!esiti[i])return;const t=prodotti(esiti[i]);for(const x of b)if(!x.mano){abbina(x,t,neg);if(!x.tocco)x.sel=x.v!=='no'}});
+  drawReview('',esiti.includes(undefined));
+}
+const VOCE={si:['vegano','ok'],forse:['da verificare','meh'],no:['non vegano','bad']};
+const voce=v=>`<b class="${VOCE[v]?.[1]||'boh'}">${VOCE[v]?.[0]||'non so'}</b>`;
+function drawReview(attesa,senzaRete){
+  const l=S.review;$('#rrev').hidden=!l.length;if(!l.length)return;
+  rStat(attesa||`Ho trovato ${l.length} prodott${l.length===1?'o':'i'}. Togli la spunta a quelli che non vuoi, tocca la matita per correggere.${senzaRete?' Open Food Facts non risponde: controlla tu quelli dubbi.':''}`,!!attesa);
+  $('#rneg').value=S.neg;
+  $('#revlist').innerHTML=l.map((x,i)=>`<li><label><input type="checkbox" data-i="${i}" ${x.sel?'checked':''}><span>${esc(x.n)}${x.q>1?` ×${x.q}`:''}<span class="o">${voce(x.v)}${esc([x.da,x.mano?'corretto da te':x.noto?'come l\'altra volta':''].filter(Boolean).map(t=>' · '+t).join(''))}</span>${parole(x.n)!==parole(x.o)?`<span class="o">${esc(x.o)}</span>`:''}</span></label><button class="ico" type="button" data-m="${i}" aria-label="Modifica ${esc(x.n)}"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button></li>`).join('');
+  updRadd();
+}
+function showReview(list,testo){
+  S.neg=trovaNegozio(testo)||(correggendo?S.neg:'');correggendo=false;
+  S.review=list.map(x=>({...x,base:{n:x.n,k:x.k,c:x.c,v:x.v}}));riconosci();
+}
+let correggendo=false; /* si sta ritoccando il testo letto: il negozio scelto resta */
+$('#rneg').innerHTML=`<option value="">Non indicato</option>`+Object.entries(NEGOZI).sort((a,b)=>a[1][0].localeCompare(b[1][0],'it')).map(([id,n])=>`<option value="${id}">${esc(n[0])}</option>`).join('');
+$('#rneg').addEventListener('change',e=>{S.neg=NEGOZI[e.target.value]?e.target.value:'';riconosci()});
 function updRadd(){const n=S.review.filter(x=>x.sel).length;$('#b-radd').textContent=`Aggiungi ${n} alla dispensa`;$('#b-radd').disabled=!n}
-$('#revlist').addEventListener('change',e=>{const i=e.target.dataset.i;if(i!==undefined){S.review[i].sel=e.target.checked;updRadd()}});
-$('#b-radd').addEventListener('click',()=>{const n=addItems(S.review.filter(x=>x.sel));S.review=[];$('#rrev').hidden=true;$('#rtxtbox').hidden=true;$('#rtxt').value='';rStat('');toast(`${n} prodotti aggiunti alla dispensa`)});
-$('#b-rcancel').addEventListener('click',()=>{S.review=[];$('#rrev').hidden=true;rStat('')});
+$('#revlist').addEventListener('change',e=>{const i=e.target.dataset.i;if(i!==undefined){Object.assign(S.review[i],{sel:e.target.checked,tocco:true});updRadd()}});
+$('#revlist').addEventListener('click',e=>{
+  const b=e.target.closest('[data-m]');if(!b)return;const x=S.review[b.dataset.m];
+  apriModifica(x,{neg:S.neg,sim:x.sim,orig:x.o},r=>{
+    Object.assign(x,r,{k:matchKey(r.n)||(r.n===x.n?x.k:null),da:'',mano:true});if(!x.tocco)x.sel=x.v!=='no';
+    impara(chiaveN(S.neg,x),r);drawReview();$(`#revlist [data-m="${S.review.indexOf(x)}"]`)?.focus();
+  });
+});
+$('#b-radd').addEventListener('click',()=>{const n=addItems(S.review.filter(x=>x.sel).map(x=>({...x,l:chiaveN(S.neg,x)})));giroR++;S.review=[];$('#rrev').hidden=true;$('#rtxtbox').hidden=true;$('#rtxt').value='';rStat('');toast(n===1?'1 prodotto aggiunto alla dispensa':`${n} prodotti aggiunti alla dispensa`)});
+$('#b-rcancel').addEventListener('click',()=>{giroR++;S.review=[];$('#rrev').hidden=true;rStat('')});
 function receiptText(t){
   if(!t.trim()){rStat('Incolla prima il testo dello scontrino.');return}
-  const l=parseLocal(t);l.length?showReview(l):rStat('Non trovo righe con un prezzo: controlla il testo incollato.');
+  const l=parseLocal(t);l.length?showReview(l,t):rStat('Non trovo righe con un prezzo: controlla il testo incollato.');
+}
+
+/* ---------- Finestra di modifica: righe dello scontrino e prodotti in dispensa ---------- */
+const ed={el:$('#edit'),v:null,neg:'',sim:[],salva:null,giro:0};
+function edV(v){ed.v=v;for(const b of $$('#edv button'))b.setAttribute('aria-pressed',b.dataset.v===v)}
+function edSim(l,msg=''){
+  ed.sim=l||[];$('#edsim').innerHTML=(msg?`<p class="note">${esc(msg)}</p>`:'')+(ed.sim.length?`<p class="edl">Quale di questi?</p>`+ed.sim.map((r,i)=>`<button class="simile" type="button" data-s="${i}"><span>${esc(r.name)}</span><span class="o">${voce(r.v)}${r.brand?' · '+esc(r.brand):''}</span></button>`).join(''):'');
+}
+function apriModifica(x,{neg='',sim=null,orig=''},salva){
+  Object.assign(ed,{neg,salva});ed.giro++;$('#edn').value=x.n;edV(x.v);$('#edc').value=CATS.includes(x.c)?x.c:'Altro';
+  $('#edo').textContent=orig?`Sullo scontrino: ${orig}`:'';$('#edo').hidden=!orig;edSim(sim);ed.el.showModal();ed.el.scrollTop=0;
+}
+$('#edc').innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join('');
+$('#edv').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)edV(b.dataset.v)});
+$('#edsim').addEventListener('click',e=>{
+  const b=e.target.closest('[data-s]');if(!b)return;const r=ed.sim[b.dataset.s],k=matchKey(r.name);
+  $('#edn').value=r.name;edV(r.v==='nd'?null:r.v);const c=catFor(k,r.name);if(c!=='Altro')$('#edc').value=c;
+  for(const x of $$('#edsim .simile'))x.setAttribute('aria-pressed',x===b);
+});
+$('#b-edcerca').addEventListener('click',async()=>{
+  const n=$('#edn').value,k=chiavi(n,ed.neg),giro=++ed.giro;if(!k.length){edSim([],'Scrivi almeno una parola del nome.');return}
+  edSim([],'Cerco su Open Food Facts…');
+  let dove=ed.neg,l=await offCerca(gruppo(k)+delNegozio(dove),12);
+  if(l&&!l.length&&dove&&giro===ed.giro){dove='';l=await offCerca(gruppo(k),12)}
+  if(giro!==ed.giro)return;
+  const veg=VEG.test(parole(n)),voto=r=>(combacia(n,k,r)?0:2)+(veg&&r.v!=='si'?1:0);
+  edSim(l&&diversi(prodotti(l)).sort((a,b)=>voto(a)-voto(b)).slice(0,8),!l?guasto():!l.length?'Nessun prodotto con questo nome: prova con meno parole.':ed.neg&&!dove?`Niente tra i prodotti ${NEGOZI[ed.neg][0]}: ecco quelli di altri negozi.`:'');
+});
+$('#edform').addEventListener('submit',e=>{
+  e.preventDefault();const n=cap($('#edn').value);if(!n){$('#edn').focus();return}
+  const k=matchKey(n);ed.giro++;ed.el.close();ed.salva({n,v:ed.v||guessV(n,k),c:$('#edc').value});
+});
+$('#b-edx').addEventListener('click',()=>ed.el.close());
+ed.el.addEventListener('click',e=>{if(e.target===ed.el)ed.el.close()});
+ed.el.addEventListener('close',()=>{ed.giro++});
+addEventListener('hashchange',()=>{if(ed.el.open)ed.el.close()});
+function modificaDispensa(it){
+  if(!it)return;
+  apriModifica(it,{neg:NEGOZI[it.l?.split('|')[0]]?it.l.split('|')[0]:''},r=>{
+    const id='p'+slug(r.n),altro=id!==it.id&&S.pantry.get(id),nuovo={...it,...r,id,k:matchKey(r.n)||(r.n===it.n?it.k:null),q:(it.q||1)+(altro?altro.q||1:0)};
+    if(it.l)impara(it.l,r);
+    S.pantry.delete(it.id);store.put('pantry',nuovo);
+    toast(`${r.n} modificato`,'Annulla',()=>{S.pantry.delete(id);store.put('pantry',...[it,altro].filter(Boolean))});
+  });
 }
 $('#b-rtxt').addEventListener('click',()=>{$('#rtxtbox').hidden=!$('#rtxtbox').hidden;if(!$('#rtxtbox').hidden)$('#rtxt').focus()});
 $('#b-rgo').addEventListener('click',()=>receiptText($('#rtxt').value));
@@ -633,19 +778,19 @@ async function importa(f){
   if(!tipo){rStat('Questo file non è un PDF né un\'immagine: vanno bene JPEG, PNG, WebP e PDF.');return}
   const pdf=tipo==='pdf';
   const tasti=$$('#imp-acts button');if(tasti[0].disabled)return;
-  tasti.forEach(b=>b.disabled=true);$('#rrev').hidden=true;S.review=[];
+  tasti.forEach(b=>b.disabled=true);$('#rrev').hidden=true;S.review=[];giroR++;correggendo=false;
   rStat(pdf?'Apro il PDF…':'Preparo la foto: la prima volta scarico il lettore, circa 3 MB…',true);
   try{
     const t=pdf?await readPdf(f):await leggiFoto(f),l=parseLocal(t);
     $('#rtxt').value=t;$('#rtxtbox').hidden=true;
-    if(l.length)showReview(l);
+    if(l.length)showReview(l,t);
     else rStat(pdf?'In questo PDF non trovo righe leggibili: prova con una foto o uno screenshot.':'Non riesco a leggere i prodotti: riprova con più luce, più da vicino e con lo scontrino ben disteso.');
   }catch{rStat(pdf?'Non riesco ad aprire questo PDF.':navigator.onLine?'Non riesco a leggere questa foto: provane un\'altra o incolla il testo.':'Per leggere la prima foto serve la connessione: riprova quando sei online.')}
   finally{tasti.forEach(b=>b.disabled=false)}
 }
 $('#b-rfoto').addEventListener('click',()=>$('#f-rfoto').click());
 for(const id of ['#f-rfoto','#f-rpdf'])$(id).addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';importa(f)});
-$('#b-rfix').addEventListener('click',()=>{$('#rtxtbox').hidden=false;$('#rrev').hidden=true;rStat('Correggi le righe sbagliate, poi tocca "Leggi lo scontrino".');$('#rtxt').focus()});
+$('#b-rfix').addEventListener('click',()=>{giroR++;correggendo=true;$('#rtxtbox').hidden=false;$('#rrev').hidden=true;rStat('Correggi le righe sbagliate, poi tocca "Leggi lo scontrino".');$('#rtxt').focus()});
 
 /* ---------- RICETTE ---------- */
 const RC=RICETTE.map((r,i)=>{let k=0,p=0;for(const [key,g] of r.i){k+=INGR[key][1]*g/100;p+=INGR[key][2]*g/100}return {...r,id:i,k,p}});

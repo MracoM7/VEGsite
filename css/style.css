@@ -118,11 +118,24 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .rev{list-style:none;margin:8px 0 0;padding:0}
 .rev li+li{border-top:1px solid var(--line)}
 .rev label{display:flex;align-items:center;gap:12px;padding:8px 0;min-height:54px;line-height:1.35}
-.rev .o{font-size:13px;color:var(--mut);display:block}
+.rev .o,.simile .o{font-size:13px;color:var(--mut);display:block}
+#revlist li{display:flex;align-items:center}#revlist label{flex:1}#revlist .ico{margin:0 -10px 0 0}
+b.ok{color:var(--ok)}b.meh{color:var(--amb)}b.bad{color:var(--tom)}b.boh{color:var(--mut)}
+.riga{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}.riga label{font-weight:700}.riga select{width:auto;max-width:65%}
+select{appearance:none;min-height:46px;width:100%;padding:8px 40px 8px 16px;border:0;border-radius:var(--rc);font-size:16px;text-overflow:ellipsis;
+  background:var(--s2) linear-gradient(45deg,transparent 50%,var(--mut) 50%) calc(100% - 20px) 50%/6px 6px no-repeat;background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%),linear-gradient(-45deg,transparent 50%,var(--mut) 50%);background-position:calc(100% - 22px) 50%,calc(100% - 16px) 50%;background-size:6px 6px}
+select option{background:var(--s1);color:var(--ink)}
+.sheet{width:100%;max-width:560px;max-height:90dvh;margin:auto auto 0;padding:22px 20px calc(20px + env(safe-area-inset-bottom));border:0;border-radius:var(--r) var(--r) 0 0;background:var(--s1);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
+.sheet::backdrop{background:rgba(0,0,0,.6)}
+.sheet h2{margin:0;font-size:20px}.sheet .note{margin:6px 0 0}.sheet .edl{display:block;margin:18px 0 8px;font-weight:700;font-size:15px}
+.sheet input,.sheet .seg button{background:var(--s2)}.sheet .seg{gap:6px;flex-wrap:nowrap}.sheet .seg button{flex:1 1 auto;padding:0 6px}.sheet h2:focus{outline:0}.sheet .acts{margin-top:22px}
+.simile{display:block;width:100%;min-height:54px;margin-top:6px;padding:8px 16px;border:0;border-radius:var(--rc);background:var(--s2);text-align:left;line-height:1.35}
+.simile[aria-pressed=true]{outline:2px solid var(--brat)}
 #plist>.empty{margin-top:12px}
 .grp .sec{margin:22px 0 8px;font-size:15px;color:var(--mut)}
 .items{display:flex;flex-wrap:wrap;gap:8px}
 .it{display:inline-flex;align-items:center;gap:6px;padding-left:16px;border-radius:99px;background:var(--s1);min-height:44px}
+.it .nome{min-height:44px;margin-left:-16px;padding:0 0 0 16px;border:0;background:none;text-align:left}
 .it em{font-style:normal;color:var(--mut);font-size:14px}
 .it .bad,.it .meh{font-size:13px;font-weight:700}.it .bad{color:var(--tom)}.it .meh{color:var(--amb)}
 .toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:26px}

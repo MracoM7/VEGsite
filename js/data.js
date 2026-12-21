@@ -108,3 +108,31 @@ const RICETTE=[
 {n:'Zuppa di lenticchie e patate',m:'c',t:30,i:[['lenticchie',200],['patate',100],['carote',60],['sedano',30],['cipolla',30],['passata',60],['olio',8],['pane',40],['spezie',0]],s:['Soffriggi cipolla, carota e sedano tritati.','Aggiungi patate a cubetti, lenticchie, passata e 400 ml d\'acqua; cuoci 20 minuti.','Servi con il pane tostato e un filo d\'olio.']},
 {n:'Cavolfiore e ceci al forno con yogurt',m:'c',t:35,i:[['cavolfiore',300],['ceci',120],['olio',12],['yogurtsoia',60],['spezie',0]],s:['Condisci cimette di cavolfiore e ceci con olio, sale, paprika e cumino.','Cuoci a 210 °C per 25–30 minuti, finché sono dorati.','Servi con lo yogurt vegetale insaporito con limone, aglio e sale.']}
 ];
+
+/* Supermercati: id → [nome, come riconoscerlo nel testo dello scontrino (minuscolo, senza accenti), marchi propri].
+   I marchi vengono dai dati di Open Food Facts; vince il primo della lista che compare sulla riga. */
+const NEGOZI={
+aldi:['Aldi',/\baldi\b/,'Happy Harvest|Lyttos|Bonlà|Cucina Nobile|Bio Natura'],
+bennet:['Bennet',/\bbennet\b/,''],
+carrefour:['Carrefour',/\bcarrefour\b/,"Carrefour Bio|Terre d'Italia|Simpl|Carrefour Classic|Carrefour Extra|Carrefour Veggie|Carrefour Discount"],
+conad:['Conad',/\bconad\b/,'Verso Natura|Verso Natura Conad|Sapori Dintorni|Piacersi Conad'],
+coop:['Coop',/\b(coop|ipercoop|unicoop|novacoop|incoop|extracoop)\b/,'Vivi Verde|Fiorfiore'],
+crai:['Crai',/\bcrai\b/,'Piaceri'],
+despar:['Despar',/\b(de|euro|inter)spar\b/,'Spar|Vital|Despar Vital|Despar premium|Despar Veggie'],
+dpiu:['Dpiù',/\bd ?piu\b|\bmaxi ?di\b/,'MaxiDì|Maxi Dì|Verderosso Oro'],
+esselunga:['Esselunga',/\besselunga\b/,'Smart'],
+eurospin:['Eurospin',/\beurospin\b/,'Amo Essere|Amo Essere Veg|AMO ESSERE Veg|Amo essere veg|AMO ESSERE Bio|Fior di Natura|Dolciando|Tre Mulini|Land|Blues|Puertosol'],
+famila:['Famila e Selex',/\b(famila|selex|unicomm)\b/,'Selex|Selezione Per Te|Unicomm|Famila'],
+gigante:['Il Gigante',/\bil gigante\b/,''],
+ins:["In's",/\bin's\b/,"IN'S Mercato|IN'S Mercato Bio|Sogno Veg|Buongiorno Natura"],
+lidl:['Lidl',/\blidl\b/,'Vemondo|Chef Select|Milbona|Italiamo|Deluxe|Combino|Crownfield|Alesto|Baresa|Snack Day|Solevita|Belbake|Vitasia|Sondey|Freshona|Favorina|Maribel|Kania|Certossa|Gelatelli|Nixe|Eridanous|Freeway|Bellarom|Mcennedy|El Tequito|Tastino|Mister Choc|Dulano|Bio Organic'],
+md:['MD',/\bmd( s\.?p\.?a|\s+discount|$)/,'Vivo Meglio|Gustato|Malga Paradiso|Le Bon'],
+naturasi:['NaturaSì',/\bnatura ?si\b/,'Naturasi'],
+pam:['Pam',/\bpam\b/,'Pam Panorama|Pam & Panorama'],
+penny:['Penny',/\bpenny\b/,'Penny Market|my BIO|Food for Future|Douceur|Welless'],
+sigma:['Sigma',/\bsigma\b/,'Ok Sigma'],
+tigros:['Tigros',/\btigros\b/,'Primia'],
+todis:['Todis',/\btodis\b/,"I Tesori del Forno|Verde Amore|L'Arte delle Specialità|Cuore Mediterraneo|Bontà dell'Orto|Solosano"],
+unes:['Unes',/\bunes\b|\bviaggiator goloso\b/,'Il Viaggiator Goloso|Viaggiator Goloso|U2'],
+iper:['Iper',/\biper\b/,''],
+};
