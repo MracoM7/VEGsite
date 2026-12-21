@@ -13,7 +13,7 @@ const OCR='https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js
 const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
 const PDFW='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 const CATS=['Legumi','Proteine vegetali','Cereali e pasta','Verdura','Frutta','Alternative vegetali','Frutta secca e semi','Conserve e sughi','Condimenti e spezie','Colazione e snack','Bevande','Altro'];
-const VLAB={si:'Vegano',no:'Non vegano',forse:'Da verificare',nd:'Non so ancora'};
+const VLAB={si:'Vegano',no:'Non vegano',forse:'Da verificare',nd:'Senza verdetto'};
 const VMIN={si:'sì',no:'no',forse:'?',nd:'–'};
 const SRC={locale:'Analisi degli ingredienti',off:'Open Food Facts',base:'Alimento comune'};
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
@@ -28,11 +28,11 @@ const LOADS={};
 const loadScript=src=>LOADS[src]??=new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.integrity=SRI[src];s.crossOrigin='anonymous';s.onload=ok;s.onerror=()=>{delete LOADS[src];s.remove();ko(new Error('script'))};document.head.append(s)});
 
 /* ---------- Riconoscimento ingredienti ---------- */
-const SYN=[];for(const [k,d] of Object.entries(INGR))for(const s of d[4].split('|'))SYN.push([norm(s),k]);
+const SYN=[];for(const [k,d] of Object.entries(INGR))for(const s of d[2].split('|'))SYN.push([norm(s),k]);
 SYN.sort((a,b)=>b[0].length-a[0].length);
 function matchKey(name){const n=' '+norm(name).replace(/[^a-z0-9%' ]+/g,' ').replace(/\s+/g,' ')+' ';for(const [s,k] of SYN)if(n.includes(' '+s))return k;return null}
 const CATKW=[['Frutta',/\b(mel[ae]|banan|aranc|mandarin|clementin|kiwi|per[ae]\b|uva|fragol|frutti di bosco|mirtill|ananas|limon|pompelm|frutta)/],['Colazione e snack',/\b(biscott|cracker|grissin|tarall|cereali|muesli|granola|fette biscottate|cioccolat|merendin|barrett|patatin|chips|marmellat|confettur|crema spalmabile|fiocchi d'avena|avena)/],['Bevande',/\b(succo|bibita|acqua|birra|vino|caffe|te |tisana|aranciata|cola|spremuta)/],['Verdura',/\b(verdur|ortagg|minestrone|carciof|asparag|finocch|ravanell|rape|barbabietol|germogli)/],['Condimenti e spezie',/\b(sale|zucchero|aceto|senape|ketchup|maionese|dado|brodo|spezi)/]];
-function catFor(k,n){if(k)return INGR[k][3];const t=norm(n)+' ';
+function catFor(k,n){if(k)return INGR[k][1];const t=norm(n)+' ';
   if(VEG.test(parole(n))){
     if(/affettat|wurstel|salam|prosciutt|bresaol|mortadell|cotolett|nugget|polpett|salsicc|burger|macinat|straccett|bocconcin|spezzatin|ragu/.test(t))return 'Proteine vegetali';
     if(/formagg|yogurt|latte|panna|mozzarell|burro|bevanda|gelato/.test(t))return 'Alternative vegetali';
@@ -55,7 +55,7 @@ const NONR=[
  [W("cera d'api|e901"),"Cera d'api (E901)"],
  [W("gelatina|gelatina animale|e441|collagene|colla di pesce|ittiocolla"),'Gelatina o collagene'],
  [W("carne|carni|manzo|bovino|bovina|vitello|maiale|suino|suina|pollo|tacchino|agnello|cavallo|coniglio|anatra|prosciutto|speck|pancetta|salame|salsiccia|wurstel|mortadella|bresaola|strutto|lardo|sego|grassi? animal[ei]|brodo di carne|estratto di carne"),'Carne o grassi animali'],
- [W("pesce|pesci|tonno|salmone|acciughe|alici|merluzzo|sgombro|sardine|gamberi|gamberetti|crostacei|molluschi|cozze|vongole|calamari|seppie|polpo|surimi|olio di pesce|estratto di pesce|salsa di pesce|colatura"),'Pesce o frutti di mare'],
+ [W("pesce|pesci|tonno|salmone|acciughe|alici|merluzzo|sgombro|sardine|gamberi|gamberetti|crostacei|molluschi|cozze|vongole|lupini di mare|calamari|seppie|polpo|surimi|olio di pesce|estratto di pesce|salsa di pesce|colatura"),'Pesce o frutti di mare'],
  [W("cocciniglia|carminio|acido carminico|e120"),'Cocciniglia (E120)'],
  [W("gommalacca|e904|shellac"),'Gommalacca (E904)'],
  [W("lanolina|e913"),'Lanolina (E913)'],
@@ -108,8 +108,8 @@ const VEGW='vegan[aeio]?|vegetal[ei]|vegetarian[aeio]|veget|veggie|veg|plant bas
 function guessV(n,k){
   const t=parole(n);
   if(/\b(vegan[aeio]?|plant based)\b/.test(t)&&!/\b(non vegan|vegetarian)/.test(t))return 'si';
-  if(VEG.test(t))return k&&INGR[k][5]==='s'?'si':'forse';
-  const a=analyze(n);if(a.v==='no')return 'no';if(k&&INGR[k][5]==='s')return 'si';if(a.v==='forse'||k)return 'forse';return null}
+  if(VEG.test(t))return k&&INGR[k][3]==='s'?'si':'forse';
+  const a=analyze(n);if(a.v==='no')return 'no';if(k&&INGR[k][3]==='s')return 'si';if(a.v==='forse'||k)return 'forse';return null}
 
 /* ---------- Stato e salvataggio ---------- */
 const S={pantry:new Map(),checks:new Map(),spesa:new Map(),review:[],neg:''};
@@ -119,7 +119,7 @@ const store={
   del(kind,...ids){for(const id of ids)S[kind].delete(id);this.save(kind)},
   save(kind){draw(kind);LS.set('dv:'+kind,[...S[kind].values()])}
 };
-function draw(kind){if(kind==='checks')renderHistory();else if(kind==='spesa')renderSpesa();else{renderPantry();renderSpesa();renderRecipes()}}
+function draw(kind){if(kind==='checks')renderHistory();else if(kind==='spesa')renderSpesa();else{renderPantry();renderSpesa()}}
 
 /* ---------- Open Food Facts ----------
    undefined = non raggiungibile, null o lista vuota = prodotto non trovato */
@@ -137,13 +137,13 @@ async function offGet(url){
     await new Promise(r=>setTimeout(r,1500)); /* spesso è un sovraccarico di un attimo: un solo altro tentativo */
   }
 }
-const OFF_F='code,product_name,product_name_it,brands,ingredients_text_it,ingredients_text,ingredients_analysis_tags,labels_tags,allergens_tags,traces_tags,nutriscore_grade,nutrient_levels';
+const OFF_F='code,product_name,product_name_it,brands,ingredients_text_it,ingredients_text,ingredients_analysis_tags,labels_tags,allergens_tags,traces_tags,nutriscore_grade,nutrient_levels,nutriments,quantity';
 async function offProduct(ean){const j=await offGet(`https://world.openfoodfacts.org/api/v2/product/${ean}.json?fields=${OFF_F}`);if(j===undefined)return undefined;return j?.status===1&&j.product?j.product:null}
 /* ricerca per nome: il servizio dedicato di Open Food Facts. /cgi/search.pl non va usato: agli anonimi risponde 503.
    La query è in sintassi Lucene, quindi dal testo passano solo lettere, numeri e apostrofi, in minuscolo (AND, OR, NOT) */
 const senzaLingua=t=>String(t).replace(/^\w\w:/,'');
 async function offCerca(q,quanti){
-  const j=await offGet(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q+' countries:"en:italy"')}&langs=it&page_size=${quanti}&fields=code,product_name,product_name_it,brands,labels,allergens,ingredients_text,ingredients_text_it,ingredients_analysis_tags,nutriscore_grade,nutrient_levels`);
+  const j=await offGet(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q+' countries:"en:italy"')}&langs=it&page_size=${quanti}&fields=code,product_name,product_name_it,brands,labels,allergens,ingredients_text,ingredients_text_it,ingredients_analysis_tags,nutriscore_grade,nutrient_levels,nutriments,quantity`);
   if(j===undefined)return undefined;
   return (Array.isArray(j?.hits)?j.hits:[]).filter(p=>/^\d+$/.test(p.code)&&(p.product_name_it||p.product_name))
     .map(p=>({...p,brands:cap(senzaLingua([].concat(p.brands||'')[0])),labels_tags:p.labels,allergens_tags:p.allergens}));
@@ -164,12 +164,40 @@ const NSNOTA='Il Nutri-Score confronta prodotti dello stesso tipo: A è il migli
 /* stima per gli alimenti semplici, solo se il nome non contiene altro: "riso basmati" sì, "riso soffiato" no */
 const COMUNI=new Set('bio biologico biologica biologici biologiche naturale naturali italiano italiana italiani italiane lessati lessate cotti cotte vapore secchi secche scatola barattolo'.split(' '));
 function stima(n,k){
-  if(!k||!NUTRI[k])return null;const base=parole(INGR[k][0]+' '+INGR[k][4]).split(' ');
+  if(!k||!NUTRI[k])return null;const base=parole(INGR[k][0]+' '+INGR[k][2]).split(' ');
   return chiavi(n,'').every(w=>COMUNI.has(w)||base.some(b=>radice(b)===radice(w)||(b.length>4&&w.startsWith(b))))?{g:NUTRI[k][0],da:'s',t:`${NUTRI[k][1]}% dei prodotti simili`}:null;
 }
 const punteggio=it=>LETTERA.test(it.ns?.g)?it.ns:stima(it.n,it.k);
 const bollo=(p,neutro)=>`<span class="ns${p.da==='s'?' stima':''}${neutro?' neutro':''}" data-g="${esc(p.g)}" role="img" aria-label="Nutri-Score ${p.da==='s'?'stimato ':''}${esc(p.g.toUpperCase())}">${esc(p.g.toUpperCase())}</span>`;
 const nsDi=r=>LETTERA.test(r.ns)?{g:r.ns,da:'p',t:[r.name,r.brand].filter(Boolean).join(' · ')}:null;
+/* ---------- Valori nutrizionali, sempre per 100 g o 100 ml ----------
+   v = [kcal, grassi, saturi, carboidrati, zuccheri, fibre, proteine, sale], null dove manca il dato.
+   Sul prodotto: nu = {v, u: 'ml' per i liquidi}. In dispensa anche t: quale prodotto, e sim se è solo un prodotto simile */
+const NK=['energy-kcal_100g','fat_100g','saturated-fat_100g','carbohydrates_100g','sugars_100g','fiber_100g','proteins_100g','salt_100g'];
+const VOCI=['Calorie','Grassi','di cui saturi','Carboidrati','di cui zuccheri','Fibre','Proteine','Sale'];
+const valide=v=>Array.isArray(v)&&v.length===8&&v.every((x,i)=>i&&x===null||(typeof x==='number'&&x>=0&&x<=(i?100:905)));
+function nutrienti(o,quantita){
+  if(!o||typeof o!=='object')return null;
+  const num=x=>x===undefined||x===null||x===''||!isFinite(x)?null:Math.round(x*100)/100,v=NK.map(k=>num(o[k]));
+  if(v[0]===null&&num(o.energy_100g)!==null)v[0]=Math.round(o.energy_100g/4.184);
+  if(!valide(v))return null;
+  /* i dati li scrivono gli utenti: se le calorie non tornano con il resto (per esempio kJ al posto di kcal) non si usano */
+  if(v[1]!==null&&v[3]!==null&&v[6]!==null){const c=9*v[1]+4*v[3]+4*v[6];if(v[0]>1.6*c+100||v[0]<.5*c-30||v[1]+v[3]+v[6]>105)return null}
+  return {v,u:/\d\s*(ml|cl|dl|lt?)\b/i.test(quantita||'')?'ml':'g'};
+}
+/* valori medi degli alimenti semplici: valgono solo se nel nome non c'è altro ("riso basmati" sì, "riso soffiato" no) */
+const MEDI=VALORI.flatMap(([n,s,q,...v])=>s.split('|').map(x=>({s:parole(x),n,v,ok:parole(n+' '+s.replaceAll('|',' ')+' '+q).split(' ')}))).sort((a,b)=>b.s.length-a.s.length);
+const LIBERE=new Set('bio biologico biologica biologici biologiche naturale naturali italiano italiana italiani italiane'.split(' '));
+function medi(nome){
+  const t=` ${parole(nome)} `,m=MEDI.find(x=>t.includes(' '+x.s));if(!m)return null;
+  return t.trim().split(' ').every(w=>w.length<3||/\d/.test(w)||VUOTE.has(w)||LIBERE.has(w)||m.ok.some(b=>w===b||(b.length>4&&w.startsWith(b)&&/^h?[aeio]{0,2}$/.test(w.slice(b.length)))))?{v:m.v,u:'g',t:m.n,medi:true}:null;
+}
+const valoriDi=it=>valide(it.nu?.v)?it.nu:medi(it.n);
+const nuDi=r=>valide(r.nu?.v)?{v:r.nu.v,u:r.nu.u,t:[r.name,r.brand].filter(Boolean).join(' · ')}:null;
+const grammi=(x,i)=>x.toLocaleString('it-IT',{maximumFractionDigits:i===7?2:1})+' g';
+const kcal=n=>`${n.medi||n.sim?'circa ':''}${fmt(n.v[0])} kcal/100 ${n.u==='ml'?'ml':'g'}`;
+const tabella=n=>`<table class="valori"><caption>Per 100 ${n.u==='ml'?'ml':'g'}</caption>${n.v.map((x,i)=>x===null?'':`<tr${i===2||i===4?' class="di"':''}><th scope="row">${VOCI[i]}</th><td>${i?grammi(x,i):fmt(x)+' kcal'}</td></tr>`).join('')}</table>`;
+const fonteNu=n=>n.medi?`Valori medi di «${n.t}». Sulla confezione possono essere diversi.`:n.sim?`Da un prodotto simile: «${n.t}», su Open Food Facts. Il tuo può essere diverso.`:`Da «${n.t}», su Open Food Facts.`;
 function fromOFF(p,ean){
   const name=str(p.product_name_it)||str(p.product_name)||'Prodotto '+ean;
   /* analyze conosce solo l'italiano: su un testo in un'altra lingua il suo silenzio non vale come "vegano" */
@@ -190,11 +218,11 @@ function fromOFF(p,ean){
   else if(vegLabel){v='si';reasons=['Sulla confezione è dichiarato vegano.']}
   else if(tags.includes('en:vegan')&&!a.may.length){v='si';reasons=['Nessun ingrediente di origine animale.']}
   else if(a.may.length||tags.includes('en:maybe-vegan')){v='forse';reasons=a.may.length?a.may:['Alcuni ingredienti potrebbero essere di origine animale.']}
-  else if(it){v='si';reasons=['Non ho riconosciuto ingredienti di origine animale.']}
-  else if(ingr){v='forse';reasons=['Gli ingredienti non sono in italiano e non posso controllarli: guarda la confezione.']}
+  else if(it){v='si';reasons=['Nessun ingrediente di origine animale riconosciuto.']}
+  else if(ingr){v='forse';reasons=['Gli ingredienti non sono in italiano, quindi il controllo non è possibile: guarda la confezione.']}
   else{v='nd';reasons=['Su Open Food Facts mancano gli ingredienti di questo prodotto.']}
   const tr=(p.traces_tags||[]).map(t=>{t=t.replace(/^\w+:/,'');return TRACCE[t]||t.replace(/-/g,' ')}).join(', ');
-  return {v,name,brand:str(p.brands).split(',')[0]||'',ean,reasons,traces:tr?`Può contenere tracce di ${tr}.`:a.traces.join(' '),ingr:ingr.slice(0,1500),src:'off',q:ean,t:Date.now(),ns:LETTERA.test(p.nutriscore_grade)?p.nutriscore_grade:'',nl:livelli(p.nutrient_levels)};
+  return {v,name,brand:str(p.brands).split(',')[0]||'',ean,reasons,traces:tr?`Può contenere tracce di ${tr}.`:a.traces.join(' '),ingr:ingr.slice(0,1500),src:'off',q:ean,t:Date.now(),ns:LETTERA.test(p.nutriscore_grade)?p.nutriscore_grade:'',nl:livelli(p.nutrient_levels),nu:nutrienti(p.nutriments,str(p.quantity))};
 }
 
 /* ---------- Foto: ridimensiona e leggi il codice a barre ---------- */
@@ -240,10 +268,10 @@ const scan={
     this.dove=dove;
     if(!navigator.mediaDevices?.getUserMedia||!this.el.showModal){$('#f-bar').click();return}
     const id=++this.run,alive=()=>id===this.run&&this.el.open;
-    this.el.showModal();this.el.classList.remove('live');$('#b-torch').hidden=true;this.msg('Apro la fotocamera…');
+    this.el.showModal();this.el.classList.remove('live');$('#b-torch').hidden=true;this.msg('Apertura della fotocamera…');
     let st;
     try{st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}})}
-    catch(e){if(alive())this.msg(e?.name==='NotAllowedError'?'Non ho il permesso di usare la fotocamera. Attivalo dalle impostazioni del browser, oppure usa una foto.':'Non riesco ad aprire la fotocamera. Prova con una foto.');return}
+    catch(e){if(alive())this.msg(e?.name==='NotAllowedError'?'Manca il permesso di usare la fotocamera. Attivalo dalle impostazioni del browser, oppure usa una foto.':'La fotocamera non si apre. Prova con una foto.');return}
     if(!alive()){st.getTracks().forEach(t=>t.stop());return}
     this.stream=st;this.video.srcObject=st;try{await this.video.play()}catch{}
     const track=st.getVideoTracks()[0];
@@ -260,7 +288,7 @@ const scan={
       }
       if(!alive())return;
       if(code&&okEAN(code)){if(code===last){navigator.vibrate?.(40);this.close();if(this.dove)aggiungiEAN(code);else checkEAN(code,{scan:true});return}last=code}
-      else if(Date.now()-t0>12e3)this.msg('Non riesco a leggerlo: avvicinati, cerca più luce o scrivi il codice a mano.');
+      else if(Date.now()-t0>12e3)this.msg('Codice non leggibile: avvicinati, cerca più luce o scrivilo a mano.');
       await new Promise(r=>setTimeout(r,nat?90:140));
     }
   },
@@ -293,6 +321,7 @@ let cur=null,opt={},found=null;
 function showResult(r,o={}){
   cur=r;opt=o;
   const v=r.v||'nd',src=r.src?(SRC[r.src]||'')+(r.fromHist?' · già controllato':''):'';
+  const nu=valide(r.nu?.v)?r.nu:r.src==='base'&&v==='si'?medi(r.name):null;
   const why=(r.reasons||[]).map(x=>`<li>${esc(x)}</li>`).join('');
   const acts=[],add=(a,t,p)=>acts.push(`<button class="btn${p?' pri':''}" type="button" data-a="${a}">${t}</button>`);
   if(o.retry)add('retry','Riprova',1);
@@ -309,6 +338,7 @@ function showResult(r,o={}){
       ${r.alt?`<p class="alt"><b>Al suo posto</b> ${esc(r.alt)}</p>`:''}
       ${r.traces?`<p class="note">${esc(r.traces)}${/latte|uov|pesce|crostacei|molluschi/i.test(r.traces)?' È un avviso per chi è allergico: non cambia il verdetto.':''}</p>`:''}
       ${r.ingr?`<details${v==='no'||v==='forse'?' open':''}><summary>Ingredienti</summary><p class="ingr">${v==='si'?esc(r.ingr):mark(r.ingr)}</p></details>`:''}
+      ${nu?`<details><summary>Valori nutrizionali <small>${esc(kcal(nu))}</small></summary>${tabella(nu)}${nu.medi?`<p class="note">${esc(fonteNu(nu))}</p>`:''}</details>`:''}
       ${LETTERA.test(r.ns)?`<details><summary>Nutri-Score ${bollo({g:r.ns},true)}</summary>${Array.isArray(r.nl)&&r.nl.length?`<p class="note">${esc(r.nl.join(' · '))}</p>`:''}<p class="note">${NSNOTA}</p></details>`:''}
       ${acts.length?`<div class="acts">${acts.join('')}</div>`:''}
       ${r.ean?SCHEDA(r.ean):''}
@@ -326,7 +356,7 @@ resEl.addEventListener('click',e=>{
   const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
   if(a==='list'&&found)return showList(found.q,found.items,found.note);
   if(!cur)return;
-  if(a==='add'){addItems([{n:cur.name,v:cur.v,ns:nsDi(cur)}]);toast(`Ho aggiunto ${cap(cur.name)} alla dispensa`,'Vedi',()=>{mostra('casa');nav('dispensa',true)})}
+  if(a==='add'){addItems([{n:cur.name,v:cur.v,ns:nsDi(cur),nu:nuDi(cur)}]);toast([cap(cur.name),'Prodotto aggiunto alla dispensa'],'Vedi',()=>{mostra('casa');nav('dispensa',true)})}
   if(a==='scan')scan.open();
   if(a==='find')searchProducts(opt.q);
   if(a==='retry')opt.retry();
@@ -335,7 +365,7 @@ resEl.addEventListener('click',e=>{
 function saveCheck(r){
   if(!r||r.v==='nd')return;
   const id=r.ean?'e'+r.ean:'n'+slug(r.name);
-  S.checks.set(id,{id,q:r.q||'',name:r.name||'',brand:r.brand||'',ean:r.ean||'',v:r.v,reasons:r.reasons||[],traces:r.traces||'',ingr:r.ingr||'',src:r.src||'',ns:r.ns||'',nl:r.nl||[],t:Date.now()});
+  S.checks.set(id,{id,q:r.q||'',name:r.name||'',brand:r.brand||'',ean:r.ean||'',v:r.v,reasons:r.reasons||[],traces:r.traces||'',ingr:r.ingr||'',src:r.src||'',ns:r.ns||'',nl:r.nl||[],nu:r.nu||null,t:Date.now()});
   const old=[...S.checks.values()].sort((a,b)=>b.t-a.t).slice(200);
   store.del('checks',...old.map(x=>x.id));
 }
@@ -343,28 +373,28 @@ function saveCheck(r){
 const ALT={'Latte e derivati':'bevanda e yogurt di soia o avena, panna vegetale, lievito alimentare invece del formaggio grattugiato.','Uova':'farina di ceci e acqua per le frittate, banana schiacciata o semi di lino nei dolci.','Prodotti delle api':"sciroppo d'agave, d'acero o malto di riso.",'Gelatina o collagene':'agar agar.','Carne o grassi animali':'legumi, tofu, seitan o tempeh.','Pesce o frutti di mare':'ceci schiacciati, tofu e alga nori per il sapore di mare.'};
 function localName(q){
   const a=analyze(q),k=matchKey(q),r={name:cap(q),src:'base',q};
-  if(a.v==='no'&&VEG.test(parole(q)))return {...r,v:'nd',src:'',reasons:['Non ho trovato questo prodotto.']}; /* "salame vegano": si cerca tra i prodotti */
+  if(a.v==='no'&&VEG.test(parole(q)))return {...r,v:'nd',src:'',reasons:['Prodotto non trovato.']}; /* "salame vegano": si cerca tra i prodotti */
   if(a.v==='no')return {...r,v:'no',reasons:a.non,alt:ALT[Object.keys(ALT).find(l=>a.non[0].startsWith(l))]};
   if(a.v==='forse')return {...r,v:'forse',src:'',reasons:a.may};
-  if(k)return INGR[k][5]==='s'?{...r,v:'si',reasons:[`${INGR[k][0]}: è un alimento di origine vegetale.`]}:{...r,v:'forse',reasons:[`${INGR[k][0]}: a volte contiene latte, uova o strutto. Controlla gli ingredienti.`]};
-  return {...r,v:'nd',src:'',reasons:['Non ho trovato questo prodotto.']};
+  if(k)return INGR[k][3]==='s'?{...r,v:'si',reasons:[`${INGR[k][0]}: è un alimento di origine vegetale.`]}:{...r,v:'forse',reasons:[`${INGR[k][0]}: a volte contiene latte, uova o strutto. Controlla gli ingredienti.`]};
+  return {...r,v:'nd',src:'',reasons:['Prodotto non trovato.']};
 }
-const guasto=()=>busy?'Open Food Facts è sovraccarico: riprova tra poco.':'Non riesco a raggiungere Open Food Facts: controlla la connessione e riprova.';
+const guasto=()=>busy?'Open Food Facts è sovraccarico: riprova tra poco.':'Open Food Facts non è raggiungibile: controlla la connessione e riprova.';
 const MESE=2592e6;
 async function checkEAN(ean,o={}){
   $('#q').value=ean;
-  const h=S.checks.get('e'+ean);if(h&&((Date.now()-h.t<MESE&&h.ns!==undefined)||h.src==='locale')){newC();showResult({...h,fromHist:true},o);return}
-  const c=newC();showPending('Cerco su Open Food Facts…');const p=await offProduct(ean);if(c.signal.aborted)return;
+  const h=S.checks.get('e'+ean);if(h&&((Date.now()-h.t<MESE&&h.nu!==undefined)||h.src==='locale')){newC();showResult({...h,fromHist:true},o);return}
+  const c=newC();showPending('Ricerca su Open Food Facts…');const p=await offProduct(ean);if(c.signal.aborted)return;
   if(p){const r=fromOFF(p,ean);saveCheck(r);showResult(r,o);return}
   if(h){showResult({...h,fromHist:true},o);return}
   if(p===undefined)showResult({v:'nd',name:'Codice '+ean,reasons:[guasto()]},{...o,retry:()=>checkEAN(ean,o)});
-  else showResult({v:'nd',name:'Codice '+ean,ean,reasons:['Il prodotto non è su Open Food Facts. Scrivi o incolla gli ingredienti che leggi sulla confezione: li controllo io.']},o);
+  else showResult({v:'nd',name:'Codice '+ean,ean,reasons:['Il prodotto non è su Open Food Facts. Scrivi o incolla gli ingredienti che leggi sulla confezione per avere il verdetto.']},o);
 }
 async function checkName(q){
   newC();const n=norm(q),loc=localName(q);
   if(/^e[\s-]?\d{3,4}[a-f]?$/i.test(q)){
     const name='E'+q.replace(/^e[\s-]?/i,'');
-    showResult(loc.v==='nd'?{v:'nd',name,reasons:['Non lo trovo tra gli additivi di origine animale o incerta che conosco.']}:{...loc,name,src:''},{solo:true});return;
+    showResult(loc.v==='nd'?{v:'nd',name,reasons:['Non risulta tra gli additivi di origine animale o incerta.']}:{...loc,name,src:''},{solo:true});return;
   }
   const hit=[...S.checks.values()].filter(c=>norm(c.name)===n).sort((a,b)=>b.t-a.t)[0];
   if(hit){showResult({...hit,fromHist:true},{q});return}
@@ -373,11 +403,11 @@ async function checkName(q){
 }
 const ORD=['si','forse','nd','no']; /* prima i vegani */
 async function searchProducts(q){
-  const c=newC();showPending('Cerco su Open Food Facts…');const list=await offSearch(q);if(c.signal.aborted)return;
+  const c=newC();showPending('Ricerca su Open Food Facts…');const list=await offSearch(q);if(c.signal.aborted)return;
   if(list?.length){showList(q,list.map(p=>fromOFF(p,String(p.code))).sort((a,b)=>ORD.indexOf(a.v)-ORD.indexOf(b.v)));return}
   const n=norm(q),old=[...S.checks.values()].filter(c=>norm(c.name+' '+c.brand).includes(n)).sort((a,b)=>b.t-a.t).slice(0,10).map(c=>({...c,fromHist:true}));
-  if(old.length){showList(q,old,list?'Non ho trovato altro: ecco quelli che hai già controllato.':`${busy?'Open Food Facts non risponde':'Senza connessione'}: ecco quelli che hai già controllato.`);return}
-  showResult({...localName(q),v:'nd',src:'',reasons:[list?'Non ho trovato prodotti con questo nome. Prova con meno parole, oppure incolla gli ingredienti.':guasto()]},list?{}:{retry:()=>searchProducts(q)});
+  if(old.length){showList(q,old,list?'Nessun altro risultato: ecco i prodotti che hai già controllato.':`${busy?'Open Food Facts non risponde':'Senza connessione'}: ecco i prodotti che hai già controllato.`);return}
+  showResult({...localName(q),v:'nd',src:'',reasons:[list?'Nessun prodotto con questo nome. Prova con meno parole, oppure incolla gli ingredienti.':guasto()]},list?{}:{retry:()=>searchProducts(q)});
 }
 /* lista ingredienti: libera, oppure riferita a un prodotto già identificato dal codice */
 let ingrOf=null;
@@ -388,7 +418,7 @@ function openIngr(r){
 }
 function closeIngr(){ingrOf=null;$('#ingform').hidden=true;$('#ingq').value='';$('#b-ingr').setAttribute('aria-expanded','false')}
 function checkText(q,p){
-  newC();const a=analyze(q),reasons=a.v?[...a.non,...a.may]:['Non ho riconosciuto ingredienti di origine animale.'];
+  newC();const a=analyze(q),reasons=a.v?[...a.non,...a.may]:['Nessun ingrediente di origine animale riconosciuto.'];
   const r={v:a.v||'si',name:p?.name||'Lista ingredienti',brand:p?.brand||'',ean:p?.ean||'',ingr:q.slice(0,1500),reasons,traces:a.traces.join(' '),src:'locale',q:p?.ean||''};
   if(r.ean)saveCheck(r);
   showResult(r);
@@ -406,10 +436,10 @@ $('#ex').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){$(
 $('#f-bar').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   if(scan.dove){
-    toast('Leggo il codice a barre…');let code=null;try{code=await decodeBarcode(await prepImage(f))}catch{}
+    toast('Lettura del codice a barre…');let code=null;try{code=await decodeBarcode(await prepImage(f))}catch{}
     if(code)aggiungiEAN(code);else toast('Codice non leggibile','Riprova',()=>scan.open('casa'));return;
   }
-  const c=newC();showPending('Leggo il codice a barre…');
+  const c=newC();showPending('Lettura del codice a barre…');
   try{
     const code=await decodeBarcode(await prepImage(f));if(c.signal.aborted)return;
     if(code)return checkEAN(code,{scan:true});
@@ -427,7 +457,7 @@ function renderHistory(){
 }
 $('#hq').addEventListener('input',renderHistory);
 $('#hlist').addEventListener('click',e=>{
-  const d=e.target.closest('[data-del]');if(d){const it=S.checks.get(d.dataset.del);store.del('checks',d.dataset.del);if(it)toast(`Ho tolto ${it.name} dalla cronologia`,'Annulla',()=>store.put('checks',it));return}
+  const d=e.target.closest('[data-del]');if(d){const it=S.checks.get(d.dataset.del);store.del('checks',d.dataset.del);if(it)toast([it.name,'Prodotto rimosso dalla cronologia'],'Annulla',()=>store.put('checks',it));return}
   const b=e.target.closest('[data-id]');if(b){const it=S.checks.get(b.dataset.id);if(it)showResult({...it,fromHist:true})}
 });
 
@@ -438,7 +468,7 @@ function addItems(list){
     const name=cap(x.n);if(!name)continue;
     const id='p'+slug(name),k=x.k!==undefined&&x.k!==null&&INGR[x.k]?x.k:matchKey(name);
     const old=out.get(id)||S.pantry.get(id),q=Math.max(1,x.q|0||1);
-    out.set(id,old?{...old,q:(old.q||1)+q,t:Date.now(),...(x.ns?{ns:x.ns}:{})}:{id,n:name,k:k||null,c:x.c&&CATS.includes(x.c)?x.c:catFor(k,name),v:x.v||guessV(name,k),q,t:Date.now(),...(x.l?{l:x.l}:{}),...(x.ns?{ns:x.ns}:{})});
+    out.set(id,old?{...old,q:(old.q||1)+q,t:Date.now(),...(x.ns?{ns:x.ns}:{}),...(x.nu?{nu:x.nu}:{})}:{id,n:name,k:k||null,c:x.c&&CATS.includes(x.c)?x.c:catFor(k,name),v:x.v||guessV(name,k),q,t:Date.now(),...(x.l?{l:x.l}:{}),...(x.ns?{ns:x.ns}:{}),...(x.nu?{nu:x.nu}:{})});
   }
   if(out.size)store.put('pantry',...out.values());
   return out.size;
@@ -449,8 +479,8 @@ const frag=()=>$('#addq').value.split(/[,;]/).pop();
 function renderSugg(){
   const f=norm(frag()).trim();let ks;
   if(f){
-    const rank=k=>{const w=[norm(INGR[k][0]),...norm(INGR[k][4]).split('|')];return w.some(x=>x.startsWith(f))?0:w.some(x=>x.includes(' '+f))?1:9};
-    ks=Object.keys(INGR).filter(k=>!BASE.includes(k)).map(k=>[rank(k),k]).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+    const rank=k=>{const w=[norm(INGR[k][0]),...norm(INGR[k][2]).split('|')];return w.some(x=>x.startsWith(f))?0:w.some(x=>x.includes(' '+f))?1:9};
+    ks=Object.keys(INGR).filter(k=>k!=='spezie').map(k=>[rank(k),k]).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
   }else{const have=new Set([...S.pantry.values()].map(i=>i.k));ks=SUGG.filter(k=>!have.has(k)&&!(vista==='spesa'&&S.spesa.has(k)))}
   const el=$('#sugg');el.innerHTML=ks.slice(0,10).map(k=>`<button class="chip" type="button" data-k="${k}">+ ${esc(INGR[k][0])}</button>`).join('');
   el.hidden=!ks.length;
@@ -471,15 +501,15 @@ function barra(){
 $('#dvista').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b)mostra(b.dataset.d)});
 const VIE={scrivi:()=>apriScrivi(),codice:()=>scan.open('casa'),scontrino:()=>$('#imp').showModal()};
 $('#v-dispensa').addEventListener('click',e=>{const b=e.target.closest('[data-via]');if(b)VIE[b.dataset.via]()});
-const VUOTA=[['scrivi','Scrivi','Anche più cose insieme, separate da virgola'],['codice','Scansiona il codice','Riconosco il prodotto e il Nutri-Score'],['scontrino','Carica uno scontrino','Tutta la spesa in una volta, da foto o PDF']];
+const VUOTA=[['scrivi','Scrivi','Anche più cose insieme, separate da virgola'],['codice','Scansiona il codice','Nome e valori nutrizionali si compilano da soli'],['scontrino','Carica uno scontrino','Tutta la spesa in una volta, da foto o PDF']];
 function riga(it){
-  const p=punteggio(it),stato=it.v==='no'?'<small class="bad">non vegano</small>':it.v==='forse'?'<small class="meh">da verificare</small>':'';
-  return `<li class="it"><button class="nome" type="button" data-e="${esc(it.id)}" aria-label="${esc(it.n)}${it.q>1?`, ${it.q} confezioni`:''}${p?`, Nutri-Score ${p.da==='s'?'stimato ':''}${p.g.toUpperCase()}`:''}. Apri"><span class="nt"><span class="nn">${esc(it.n)}</span>${it.q>1?` <em>×${it.q}</em>`:''}${stato}</span>${p?bollo(p):''}</button><button class="x" type="button" data-p="${esc(it.id)}" aria-label="${esc(it.n)}: ${it.q>1?'togli una confezione':'togli'}">−</button></li>`;
+  const p=punteggio(it),nu=valoriDi(it),sotto=[it.v==='no'?'<b class="bad">non vegano</b>':it.v==='forse'?'<b class="meh">da verificare</b>':'',nu?esc(kcal(nu)):''].filter(Boolean).join(' · '),stato=sotto?`<small>${sotto}</small>`:'';
+  return `<li class="it"><button class="nome" type="button" data-e="${esc(it.id)}" aria-label="${esc(it.n)}${it.q>1?`, ${it.q} confezioni`:''}${p?`, Nutri-Score ${p.da==='s'?'stimato ':''}${p.g.toUpperCase()}`:''}${nu?`, ${esc(kcal(nu))}`:''}. Apri"><span class="nt"><span class="nn">${esc(it.n)}</span>${it.q>1?` <em>×${it.q}</em>`:''}${stato}</span>${p?bollo(p):''}</button><button class="x" type="button" data-p="${esc(it.id)}" aria-label="${esc(it.n)}: ${it.q>1?'togli una confezione':'togli'}">−</button></li>`;
 }
 function renderPantry(){
   const items=[...S.pantry.values()],conta={};
   $('#pcount').textContent=items.length||'';$('#ptools').hidden=!items.length;barra();
-  const nv=items.filter(i=>i.v==='no').length;$('#psum').textContent=nv?(nv===1?'1 prodotto non vegano, escluso dalle ricette':`${nv} prodotti non vegani, esclusi dalle ricette`):'';
+  const mancano=senzaValori().length;$('#b-valori').hidden=!mancano;$('#valtxt').textContent=mancano===1?'Mancano a 1 prodotto':`Mancano a ${mancano} prodotti`;
   for(const it of items){const g=punteggio(it)?.g||'-';conta[g]=(conta[g]||0)+1}
   if(filtroNs&&!conta[filtroNs])filtroNs='';
   const lungo=items.length>7;if(!lungo)cercaP=null;
@@ -488,11 +518,11 @@ function renderPantry(){
     +[...'abcde'].filter(l=>conta[l]).map(l=>`<button type="button" data-l="${l}" aria-pressed="${filtroNs===l}" aria-label="Nutri-Score ${l.toUpperCase()}: ${conta[l]}">${bollo({g:l})}<span>${conta[l]}</span></button>`).join('')
     +(conta['-']&&conta['-']<items.length?`<button type="button" data-l="-" aria-pressed="${filtroNs==='-'}">Senza Nutri-Score <span>${conta['-']}</span></button>`:'');
   $('#nsnota').textContent=filtroNs==='-'?'Tocca un prodotto per aggiungere la lettera che vedi sulla confezione.':filtroNs?`${NSNOTA} Il bordo tratteggiato indica una stima.`:'';$('#nsnota').hidden=!filtroNs;
-  if(!items.length){$('#plist').innerHTML=`<p class="empty">La dispensa è vuota. Aggiungi quello che hai in casa e in Ricette vedi cosa puoi cucinare.</p><div class="vie">${VUOTA.map(([v,t,s])=>`<button type="button" data-via="${v}">${$(`#dbar [data-via=${v}] svg`).outerHTML}<span><b>${t}</b><small>${s}</small></span></button>`).join('')}</div>`;return}
+  if(!items.length){$('#plist').innerHTML=`<p class="empty">La dispensa è vuota. Aggiungi quello che hai in casa: di ogni prodotto vedi calorie, valori nutrizionali e Nutri-Score.</p><div class="vie">${VUOTA.map(([v,t,s])=>`<button type="button" data-via="${v}">${$(`#dbar [data-via=${v}] svg`).outerHTML}<span><b>${t}</b><small>${s}</small></span></button>`).join('')}</div>`;return}
   const q=norm(cercaP||'').trim(),g={};
   for(const it of items)if((!filtroNs||(punteggio(it)?.g||'-')===filtroNs)&&norm(it.n).includes(q))(g[it.c||'Altro']??=[]).push(it);
   $('#plist').innerHTML=CATS.filter(c=>g[c]).map(c=>`<h2 class="sec">${esc(c)}</h2><ul class="lista">${g[c].sort((a,b)=>a.n.localeCompare(b.n,'it')).map(riga).join('')}</ul>`).join('')
-    ||`<div class="empty">Non trovo «${esc(cercaP)}» in dispensa.<div class="acts"><button class="btn" type="button" data-crea>Aggiungi alla dispensa</button></div></div>`;
+    ||`<div class="empty">«${esc(cercaP)}» non è in dispensa.<div class="acts"><button class="btn" type="button" data-crea>Aggiungi alla dispensa</button></div></div>`;
 }
 $('#nsrow').addEventListener('click',e=>{
   if(e.target.closest('[data-cerca]')){cercaP=cercaP===null?'':null;$('#pq').value='';renderPantry();$(cercaP===null?'#nsrow [data-cerca]':'#pq').focus();return}
@@ -502,12 +532,12 @@ $('#nsrow').addEventListener('click',e=>{
 $('#pq').addEventListener('input',e=>{cercaP=e.target.value;renderPantry()});
 /* una confezione in meno; se era l'ultima si può rimettere subito tra le cose da comprare */
 function finisci(it,tutto){
-  if(it.q>1&&!tutto){store.put('pantry',{...it,q:it.q-1});toast(`${it.n}: ${it.q===2?'ne resta 1':`ne restano ${it.q-1}`}`,'Annulla',()=>store.put('pantry',it));return}
-  store.del('pantry',it.id);toast(`Ho tolto ${it.n}`,'Annulla',()=>store.put('pantry',it),'Metti in lista',()=>ricompra(it));
+  if(it.q>1&&!tutto){store.put('pantry',{...it,q:it.q-1});toast([it.n,it.q===2?'Resta 1 confezione':`Restano ${it.q-1} confezioni`],'Annulla',()=>store.put('pantry',it));return}
+  store.del('pantry',it.id);toast([it.n,'Prodotto rimosso dalla dispensa'],'Annulla',()=>store.put('pantry',it),'Metti in lista',()=>ricompra(it));
 }
 function ricompra(it){
-  const l=mettiSpesa([{n:it.n,k:it.k,p:{v:it.v,c:it.c,...(it.ns?{ns:it.ns}:{}),...(it.l?{l:it.l}:{})}}]);
-  toast(l.length?`Ho messo ${it.n} nella lista della spesa`:`${it.n} è già nella lista della spesa`,'Vedi',()=>mostra('spesa'));
+  const l=mettiSpesa([{n:it.n,k:it.k,p:{v:it.v,c:it.c,...(it.ns?{ns:it.ns}:{}),...(it.nu?{nu:it.nu}:{}),...(it.l?{l:it.l}:{})}}]);
+  toast([it.n,l.length?'Prodotto aggiunto alla lista della spesa':'Prodotto già nella lista della spesa'],'Vedi',()=>mostra('spesa'));
 }
 $('#plist').addEventListener('click',e=>{
   if(e.target.closest('[data-crea]')){apriScrivi(cercaP);return}
@@ -522,7 +552,7 @@ function apriScrivi(testo=''){
   $('#addq').value=testo||'';renderSugg();if(!$('#agg').open)$('#agg').showModal();$('#addq').focus();
 }
 function drawFatti(){
-  $('#fatti').innerHTML=fatti.length?`<h3 class="sec">Appena aggiunti</h3><ul class="lista">${fatti.map((x,i)=>`<li><span class="nt">${esc(x.n)}</span><button class="lnk" type="button" data-f="${i}" aria-label="Togli ${esc(x.n)}">Togli</button></li>`).join('')}</ul>`:'';
+  $('#fatti').innerHTML=fatti.length?`<h3 class="sec">Appena aggiunti</h3><ul class="lista">${fatti.map((x,i)=>`<li><span class="nt">${esc(x.n)}</span><button class="lnk" type="button" data-f="${i}" aria-label="Rimuovi ${esc(x.n)}">Rimuovi</button></li>`).join('')}</ul>`:'';
 }
 function scrivi(l){
   if(vista==='spesa'){for(const x of mettiSpesa(l))fatti.unshift({tipo:'spesa',id:x.id,n:x.n})}
@@ -545,34 +575,62 @@ $('#fatti').addEventListener('click',e=>{
   if(x.prima)store.put(x.tipo,x.prima);else store.del(x.tipo,x.id);drawFatti();renderSugg();
 });
 /* con il testo ancora da confermare, "Fatto" lo aggiunge: niente va perso */
-$('#b-aggx').addEventListener('click',()=>{if($('#addq').value.trim())$('#addform').requestSubmit();const n=fatti.length;$('#agg').close();if(n)toast(n===1?`Ho aggiunto ${fatti[0].n}`:`Ho aggiunto ${n} prodotti`)});
+$('#b-aggx').addEventListener('click',()=>{if($('#addq').value.trim())$('#addform').requestSubmit();const n=fatti.length;$('#agg').close();if(!n)return;
+  const dove=fatti[0].tipo==='spesa'?'alla lista della spesa':'alla dispensa';toast(n===1?[fatti[0].n,`Prodotto aggiunto ${dove}`]:`${n} prodotti aggiunti ${dove}`)});
 
 /* dal codice a barre direttamente in dispensa, passando dalla finestra di conferma */
 async function aggiungiEAN(ean){
   let r=S.checks.get('e'+ean),nota='';
-  if(!r||r.ns===undefined){
-    toast('Cerco il prodotto…');const p=await offProduct(ean);
+  if(!r||r.nu===undefined){
+    toast('Ricerca del prodotto…');const p=await offProduct(ean);
     if(p){r=fromOFF(p,ean);saveCheck(r)}else if(!r)nota=p===undefined?guasto()+' Intanto puoi scrivere tu il nome.':'Questo codice non è su Open Food Facts: scrivi tu il nome.';
   }
   $('#toast').hidden=true;if(tab!=='dispensa')return;
   if(r&&r.v!=='si')nota=(r.v==='no'?'Attenzione, non è vegano. ':'')+(r.reasons?.[0]||'');
-  apriModifica(r?{n:r.name,v:r.v==='nd'?null:r.v,c:catFor(matchKey(r.name),r.name),ns:nsDi(r)}:{n:'',v:null,c:'Altro'},{titolo:'Aggiungi alla dispensa',nota,ok:'Aggiungi'},x=>{
-    addItems([{...x,l:''}]);mostra('casa');toast(`Ho aggiunto ${x.n}`,'Scansiona un altro',()=>scan.open('casa'));
+  apriModifica(r?{n:r.name,v:r.v==='nd'?null:r.v,c:catFor(matchKey(r.name),r.name),ns:nsDi(r),nu:nuDi(r)}:{n:'',v:null,c:'Altro'},{titolo:'Aggiungi alla dispensa',nota,ok:'Aggiungi'},x=>{
+    addItems([{...x,l:''}]);mostra('casa');toast([x.n,'Prodotto aggiunto alla dispensa'],'Scansiona un altro',()=>scan.open('casa'));
   });
 }
 $('#b-clear').addEventListener('click',()=>{$('#clearbox').hidden=false;$('#b-clearno').focus();$('#clearbox').scrollIntoView({block:'center'})});
 $('#b-clearno').addEventListener('click',()=>{$('#clearbox').hidden=true});
-$('#b-clearyes').addEventListener('click',()=>{const all=[...S.pantry.values()];store.del('pantry',...all.map(it=>it.id));$('#clearbox').hidden=true;toast('Ho svuotato la dispensa','Annulla',()=>store.put('pantry',...all))});
+$('#b-clearyes').addEventListener('click',()=>{const all=[...S.pantry.values()];store.del('pantry',...all.map(it=>it.id));$('#clearbox').hidden=true;toast('Dispensa svuotata','Annulla',()=>store.put('pantry',...all))});
 
-$('#b-cook').addEventListener('click',()=>nav('ricette',true));
+/* valori che mancano: si cercano solo quando lo chiede chi usa l'app, con poche richieste. nv = già cercato */
+const negDi=it=>{const n=it.l?.split('|')[0];return NEGOZI[n]?n:''};
+const senzaValori=()=>[...S.pantry.values()].filter(it=>!it.nv&&!valoriDi(it));
+/* il prodotto da cui prendere i valori: proprio quello del Nutri-Score, oppure uno tra quelli con lo stesso nome, se hanno calorie simili */
+function trovaValori(n,trovati,neg,ns){
+  const k=chiavi(n,neg),veg=VEG.test(parole(n));let c=trovati.filter(r=>r.nu&&combacia(n,k,r));if(!k.length||!c.length)return null;
+  const suo=ns?.t&&c.find(r=>nuDi(r).t===ns.t);if(suo)return nuDi(suo);
+  if(veg)c=c.filter(r=>r.v==='si'||VEG.test(parole(r.name)));
+  c=c.filter(r=>chiavi(r.name,neg).length<=k.length+(k.length>1?1:0)).sort((a,b)=>a.nu.v[0]-b.nu.v[0]);
+  const n4=c.length,m=c[n4>>1];if(!m||(!neg&&n4<3))return null;
+  /* senza negozio basta che vada d'accordo la metà centrale: nei dati c'è sempre qualche valore sballato */
+  const [a,b]=neg?[c[0],c[n4-1]]:[c[n4>>2],c[(3*n4)>>2]];
+  return b.nu.v[0]-a.nu.v[0]>.15*m.nu.v[0]+10?null:neg?nuDi(m):{...nuDi(m),sim:1};
+}
+$('#b-valori').addEventListener('click',async()=>{
+  const b=$('#b-valori'),giri=[],neg={};
+  for(const it of senzaValori())(neg[negDi(it)]??=[]).push(it);
+  /* senza negozio un nome comune ("hummus") coprirebbe gli altri: una richiesta per prodotto. Al massimo 6 per volta: il resto al tocco dopo */
+  for(const n in neg)for(let i=0,p=n?12:1;i<neg[n].length;i+=p)giri.push([n,neg[n].slice(i,i+p)]);
+  b.disabled=true;$('#valtxt').textContent='Ricerca su Open Food Facts…';let trovati=0,rete=true;
+  await Promise.all(giri.slice(0,6).map(async([n,l])=>{
+    const q=l.map(it=>chiavi(it.n,n)).filter(k=>k.length).map(gruppo),t=q.length?await offCerca(`(${q.join(' OR ')})${delNegozio(n)}`,n?100:50):[];
+    if(t===undefined){rete=false;return}
+    const p=prodotti(t);for(const it of l){const ora=S.pantry.get(it.id);if(!ora||valoriDi(ora))continue;const nu=trovaValori(it.n,p,n,it.ns);if(nu)trovati++;S.pantry.set(it.id,{...ora,...(nu?{nu}:{nv:1})})}
+  }));
+  b.disabled=false;store.save('pantry');
+  toast(trovati?`Valori trovati per ${trovati} prodott${trovati===1?'o':'i'}`:rete?'Nessun valore trovato. Tocca un prodotto per cercarlo a mano.':guasto());
+});
 
-/* lista della spesa: arriva dalle ricette; spuntare = comprato = in dispensa */
+/* lista della spesa: spuntare = comprato = in dispensa */
 function renderSpesa(){
   const l=[...S.spesa.values()].sort((a,b)=>a.t-b.t);
   $('#spesa').hidden=!l.length;$('#svuoto').hidden=!!l.length;$('#scount').textContent=l.length||'';
-  $('#slist').innerHTML=l.map(x=>`<li><label><input type="checkbox" data-s="${esc(x.id)}"><span class="nt">${esc(x.n)}</span></label><button class="x" type="button" data-sx="${esc(x.id)}" aria-label="Togli ${esc(x.n)} dalla lista">×</button></li>`).join('');
+  $('#slist').innerHTML=l.map(x=>`<li><label><input type="checkbox" data-s="${esc(x.id)}"><span class="nt">${esc(x.n)}</span></label><button class="x" type="button" data-sx="${esc(x.id)}" aria-label="Rimuovi ${esc(x.n)} dalla lista">×</button></li>`).join('');
 }
-/* id = chiave INGR quando è l'alimento di base (così le ricette sanno che è già in lista), altrimenti il nome */
+/* id = chiave INGR quando è l'alimento di base (così non ci sono doppioni), altrimenti il nome */
 function mettiSpesa(l){
   const out=[];
   for(const x of l){
@@ -582,16 +640,15 @@ function mettiSpesa(l){
   }
   if(out.length)store.put('spesa',...out);return out;
 }
-function toSpesa(keys){const l=keys.filter(k=>INGR[k]&&!S.spesa.has(k)).map((k,i)=>({id:k,n:INGR[k][0],t:Date.now()+i}));if(l.length)store.put('spesa',...l);return l.length}
 $('#slist').addEventListener('change',e=>{
   const x=S.spesa.get(e.target.dataset.s);if(!x)return;const pid='p'+slug(x.n),old=S.pantry.get(pid);
   store.del('spesa',x.id);addItems([{...x.p,n:x.n,k:x.id}]);
-  toast(`Ho spostato ${x.n} in casa`,'Annulla',()=>{old?store.put('pantry',old):store.del('pantry',pid);store.put('spesa',x)});
+  toast([x.n,'Prodotto spostato in dispensa'],'Annulla',()=>{old?store.put('pantry',old):store.del('pantry',pid);store.put('spesa',x)});
 });
-$('#slist').addEventListener('click',e=>{const x=S.spesa.get(e.target.closest('[data-sx]')?.dataset.sx);if(x){store.del('spesa',x.id);toast(`Ho tolto ${x.n} dalla lista della spesa`,'Annulla',()=>store.put('spesa',x))}});
+$('#slist').addEventListener('click',e=>{const x=S.spesa.get(e.target.closest('[data-sx]')?.dataset.sx);if(x){store.del('spesa',x.id);toast([x.n,'Prodotto rimosso dalla lista della spesa'],'Annulla',()=>store.put('spesa',x))}});
 $('#b-share').addEventListener('click',async()=>{
   const text='Lista della spesa:\n'+[...S.spesa.values()].sort((a,b)=>a.t-b.t).map(x=>'- '+x.n).join('\n');
-  try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);toast('Ho copiato la lista')}}catch(e){if(e?.name!=='AbortError')toast('Non riesco a condividere la lista')}
+  try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);toast('Lista copiata')}}catch(e){if(e?.name!=='AbortError')toast('La lista non si può condividere: riprova')}
 });
 
 /* scontrino */
@@ -669,6 +726,7 @@ function abbina(x,trovati,neg){
   /* Nutri-Score: solo se il negozio è noto e i prodotti con questo nome hanno tutti la stessa lettera */
   const pari=c.filter(r=>r.ns&&chiavi(r.name,neg).length<=k.length+(k.length>1?1:0));
   if(neg&&pari.length&&pari.every(r=>r.ns===pari[0].ns))x.ns=nsDi(pari[0]);
+  x.nu=trovaValori(n,trovati,neg,x.ns);
   c.sort((a,b)=>a.name.length-b.name.length);x.sim=diversi(c).slice(0,6);if(x.base.v==='si')return; /* già certo: serviva solo il punteggio */
   const certi=c.filter(r=>r.v!=='nd'),tutti=v=>certi.every(r=>r.v===v);
   /* un solo prodotto simile non basta, a meno che il nome sia proprio quello */
@@ -681,21 +739,21 @@ function abbina(x,trovati,neg){
 }
 /* correzioni fatte a mano: "negozio|nome sullo scontrino" → nome, verdetto e categoria giusti */
 const chiaveN=(neg,x)=>`${neg}|${parole(x.base.n)}`;
-function impara(l,{n,v,c,ns}){const m=LS.get('dv:nomi')||{};delete m[l];m[l]={n,v,c,...(ns?{ns}:{})};const k=Object.keys(m);for(const x of k.slice(0,Math.max(0,k.length-500)))delete m[x];LS.set('dv:nomi',m)}
+function impara(l,{n,v,c,ns,nu}){const m=LS.get('dv:nomi')||{};delete m[l];m[l]={n,v,c,...(ns?{ns}:{}),...(nu?{nu}:{})};const k=Object.keys(m);for(const x of k.slice(0,Math.max(0,k.length-500)))delete m[x];LS.set('dv:nomi',m)}
 let giroR=0;
 async function riconosci(){
   const giro=++giroR,neg=S.neg,noti=LS.get('dv:nomi')||{};
   for(const x of S.review){
     if(!x.mano){
-      const m=noti[chiaveN(neg,x)]||noti[chiaveN('',x)];Object.assign(x,x.base,{sim:null,da:'',noto:false,ns:null});
-      if(typeof m?.n==='string'){const k=matchKey(m.n);Object.assign(x,{n:m.n,k,v:['si','forse','no'].includes(m.v)?m.v:guessV(m.n,k),c:CATS.includes(m.c)?m.c:catFor(k,m.n),ns:LETTERA.test(m.ns?.g)?m.ns:null,noto:true})}
+      const m=noti[chiaveN(neg,x)]||noti[chiaveN('',x)];Object.assign(x,x.base,{sim:null,da:'',noto:false,ns:null,nu:null});
+      if(typeof m?.n==='string'){const k=matchKey(m.n);Object.assign(x,{n:m.n,k,v:['si','forse','no'].includes(m.v)?m.v:guessV(m.n,k),c:CATS.includes(m.c)?m.c:catFor(k,m.n),ns:LETTERA.test(m.ns?.g)?m.ns:null,nu:valide(m.nu?.v)?m.nu:null,noto:true})}
     }
     if(!x.tocco)x.sel=x.v!=='no';
   }
   /* prima i nomi "veg." e quelli dubbi, poi (se il negozio è noto) gli altri per il Nutri-Score: al massimo due richieste per scontrino */
   const peso=x=>VEG.test(parole(x.base.n))?0:x.v==='si'?3:x.v==='no'?2:1;
   const dubbi=S.review.filter(x=>!x.mano&&!x.noto&&(neg||(x.v!=='si'&&x.v!=='no'))&&chiavi(x.base.n,neg).length).sort((a,b)=>peso(a)-peso(b)).slice(0,24);
-  drawReview(dubbi.length?'Riconosco i prodotti…':'');if(!dubbi.length)return;
+  drawReview(dubbi.length?'Riconoscimento dei prodotti…':'');if(!dubbi.length)return;
   const blocchi=[dubbi.slice(0,12),dubbi.slice(12)].filter(b=>b.length);
   const esiti=await Promise.all(blocchi.map(b=>offCerca(`(${b.map(x=>gruppo(chiavi(x.base.n,neg))).join(' OR ')})${delNegozio(neg)}`,100)));
   if(giro!==giroR||!S.review.length)return;
@@ -703,10 +761,10 @@ async function riconosci(){
   drawReview('',esiti.includes(undefined));
 }
 const VOCE={si:['vegano','ok'],forse:['da verificare','meh'],no:['non vegano','bad']};
-const voce=v=>`<b class="${VOCE[v]?.[1]||'boh'}">${VOCE[v]?.[0]||'non so'}</b>`;
+const voce=v=>`<b class="${VOCE[v]?.[1]||'boh'}">${VOCE[v]?.[0]||'senza verdetto'}</b>`;
 function drawReview(attesa,senzaRete){
   const l=S.review;$('#rrev').hidden=!l.length;$('#impvia').hidden=!!l.length;if(!l.length)return;$('#rtxtbox').hidden=true;
-  rStat(attesa||`Ho trovato ${l.length} prodott${l.length===1?'o':'i'}. Togli la spunta a quelli che non vuoi aggiungere. Per correggere, tocca la matita.${senzaRete?' Open Food Facts non risponde: controlla tu i prodotti da verificare.':''}`,!!attesa);
+  rStat(attesa||`${l.length===1?'1 prodotto trovato':`${l.length} prodotti trovati`}. Togli la spunta a quelli che non vuoi aggiungere. Per correggere, tocca la matita.${senzaRete?' Open Food Facts non risponde: controlla tu i prodotti da verificare.':''}`,!!attesa);
   $('#rneg').value=S.neg;
   $('#revlist').innerHTML=l.map((x,i)=>`<li><label><input type="checkbox" data-i="${i}" ${x.sel?'checked':''}><span>${esc(x.n)}${x.q>1?` ×${x.q}`:''}<span class="o">${voce(x.v)}${esc([x.da,x.mano?'corretto da te':x.noto?'come l\'altra volta':''].filter(Boolean).map(t=>' · '+t).join(''))}</span>${parole(x.n)!==parole(x.o)?`<span class="o">${esc(x.o)}</span>`:''}</span></label><button class="ico" type="button" data-m="${i}" aria-label="Modifica ${esc(x.n)}"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button></li>`).join('');
   updRadd();
@@ -727,13 +785,13 @@ $('#revlist').addEventListener('click',e=>{
     impara(chiaveN(S.neg,x),r);drawReview();$(`#revlist [data-m="${S.review.indexOf(x)}"]`)?.focus();
   });
 });
-$('#b-radd').addEventListener('click',()=>{const n=addItems(S.review.filter(x=>x.sel).map(x=>({...x,l:chiaveN(S.neg,x)})));giroR++;S.review=[];$('#rrev').hidden=true;$('#impvia').hidden=false;$('#rtxtbox').hidden=true;$('#rtxt').value='';rStat('');$('#imp').close();mostra('casa');toast(n===1?'Ho aggiunto 1 prodotto alla dispensa':`Ho aggiunto ${n} prodotti alla dispensa`)});
+$('#b-radd').addEventListener('click',()=>{const scelti=S.review.filter(x=>x.sel).map(x=>({...x,l:chiaveN(S.neg,x)})),n=addItems(scelti);giroR++;S.review=[];$('#rrev').hidden=true;$('#impvia').hidden=false;$('#rtxtbox').hidden=true;$('#rtxt').value='';rStat('');$('#imp').close();mostra('casa');toast(n===1?[cap(scelti[0].n),'Prodotto aggiunto alla dispensa']:`${n} prodotti aggiunti alla dispensa`)});
 $('#b-impx').addEventListener('click',()=>$('#imp').close());
 $('#imp').addEventListener('close',()=>{if(!S.review.length)$('#impvia').hidden=false});
 $('#b-rcancel').addEventListener('click',()=>{giroR++;S.review=[];$('#rrev').hidden=true;$('#impvia').hidden=false;rStat('')});
 function receiptText(t){
   if(!t.trim()){rStat('Incolla prima il testo dello scontrino.');return}
-  const l=parseLocal(t);l.length?showReview(l,t):rStat('Non trovo righe con un prezzo: controlla il testo incollato.');
+  const l=parseLocal(t);l.length?showReview(l,t):rStat('Nessuna riga con un prezzo: controlla il testo incollato.');
 }
 
 /* ---------- Finestra di modifica: righe dello scontrino e prodotti in dispensa ---------- */
@@ -747,30 +805,38 @@ function edV(v){ed.v=v;for(const b of $$('#edv button'))b.setAttribute('aria-pre
 function edNs(ns){
   ed.ns=ns||null;for(const b of $$('#edns button'))b.setAttribute('aria-pressed',b.dataset.l===ed.ns?.g);
   const n=$('#edn').value,s=ed.ns?null:stima(n,matchKey(n));
-  $('#ednt').textContent=ed.ns?(ed.ns.t?`Lettera di «${ed.ns.t}», da Open Food Facts.`:'Lettera scelta da te.'):s?`Stima: il ${s.t} ha la lettera ${s.g.toUpperCase()}. Se sulla confezione ne vedi un'altra, toccala.`:'Tocca la lettera che vedi sulla confezione, oppure cerca il prodotto qui sopra.';
+  $('#ednt').textContent=ed.ns?(ed.ns.t?`Lettera di «${ed.ns.t}», da Open Food Facts.`:'Lettera scelta da te.'):s?`Stima: il ${s.t} ha la lettera ${s.g.toUpperCase()}. Se sulla confezione ne vedi un'altra, toccala.`:'Tocca la lettera che vedi sulla confezione, oppure cerca il prodotto in «Modifica».';
 }
+/* valori del prodotto scelto; senza, i valori medi se il nome è di un alimento semplice */
+function edNu(nu){
+  ed.nu=nu||null;const n=ed.nu||medi($('#edn').value);$('#ednubox').hidden=!n&&!ed.casa;
+  $('#ednu').innerHTML=n?tabella(n)+`<p class="note">${esc(fonteNu(n))}</p>`:'<p class="note">Mancano i valori di questo prodotto.</p><button class="btn" type="button" id="b-ednu">Cerca il prodotto</button>';
+}
+$('#ednu').addEventListener('click',e=>{if(!e.target.closest('#b-ednu'))return;$('#edmod').open=true;$('#b-edcerca').click();$('#edn').scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'})});
 function edSim(l,msg=''){
-  ed.sim=l||[];$('#edsim').innerHTML=(msg?`<p class="note">${esc(msg)}</p>`:'')+(ed.sim.length?`<p class="edl">Quale di questi?</p>`+ed.sim.map((r,i)=>`<button class="simile" type="button" data-s="${i}"><span>${esc(r.name)}</span><span class="o">${voce(r.v)}${r.brand?' · '+esc(r.brand):''}${r.ns?` · Nutri-Score ${esc(r.ns.toUpperCase())}`:''}</span></button>`).join(''):'');
+  ed.sim=l||[];$('#edsim').innerHTML=(msg?`<p class="note">${esc(msg)}</p>`:'')+(ed.sim.length?`<p class="edl">Quale di questi?</p>`+ed.sim.map((r,i)=>`<button class="simile" type="button" data-s="${i}"><span>${esc(r.name)}</span><span class="o">${voce(r.v)}${r.brand?' · '+esc(r.brand):''}${r.ns?` · Nutri-Score ${esc(r.ns.toUpperCase())}`:''}${r.nu?` · ${fmt(r.nu.v[0])} kcal`:''}</span></button>`).join(''):'');
 }
 function apriModifica(x,{neg='',sim=null,orig='',titolo='Modifica prodotto',nota='',ok='Salva',casa=null},salva){
   $('#edh').textContent=titolo;$('#b-edok').textContent=ok;$('#edtop').hidden=!casa;ed.casa=casa;ed.q=casa?.q||1;edQ();
-  Object.assign(ed,{neg,salva});ed.giro++;$('#edn').value=x.n;edV(x.v);ed.nome=parole(x.n);ed.nsMio=false;edNs(LETTERA.test(x.ns?.g)?x.ns:null);$('#edc').value=CATS.includes(x.c)?x.c:'Altro';
+  /* in dispensa vengono prima i valori e la modifica resta chiusa; negli altri casi si apre per correggere */
+  $('#edmod').open=!casa;$('#edmod').classList.toggle('fisso',!casa);$('#edform').insertBefore($('#edmod'),$(casa?'#edpiede':'#ednubox'));
+  Object.assign(ed,{neg,salva});ed.giro++;$('#edn').value=x.n;edV(x.v);ed.nome=parole(x.n);ed.nsMio=ed.nuMio=false;edNs(LETTERA.test(x.ns?.g)?x.ns:null);edNu(valide(x.nu?.v)?x.nu:null);$('#edc').value=CATS.includes(x.c)?x.c:'Altro';
   $('#edo').textContent=nota||(orig?`Sullo scontrino: ${orig}`:'');$('#edo').hidden=!$('#edo').textContent;edSim(sim);ed.el.showModal();ed.el.scrollTop=0;
 }
 $('#edns').innerHTML=[...'abcde'].map(l=>`<button type="button" data-l="${l}" aria-label="${l.toUpperCase()}">${bollo({g:l})}</button>`).join('');
 $('#edc').innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join('');
 $('#edv').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)edV(b.dataset.v)});
 $('#edns').addEventListener('click',e=>{const l=e.target.closest('[data-l]')?.dataset.l;if(l){edNs(ed.ns?.g===l?null:{g:l,da:'u',t:''});ed.nsMio=true}});
-/* un altro nome è un altro prodotto: il punteggio di prima non vale più, a meno che l'abbia scelto adesso chi usa l'app */
-$('#edn').addEventListener('input',()=>edNs(ed.nsMio||parole($('#edn').value)===ed.nome?ed.ns:null));
+/* un altro nome è un altro prodotto: punteggio e valori di prima non valgono più, a meno che li abbia scelti adesso chi usa l'app */
+$('#edn').addEventListener('input',()=>{const suo=parole($('#edn').value)===ed.nome;edNs(ed.nsMio||suo?ed.ns:null);edNu(ed.nuMio||suo?ed.nu:null)});
 $('#edsim').addEventListener('click',e=>{
   const b=e.target.closest('[data-s]');if(!b)return;const r=ed.sim[b.dataset.s],k=matchKey(r.name);
-  $('#edn').value=r.name;edV(r.v==='nd'?null:r.v);edNs(nsDi(r));ed.nsMio=true;const c=catFor(k,r.name);if(c!=='Altro')$('#edc').value=c;
+  $('#edn').value=r.name;edV(r.v==='nd'?null:r.v);edNs(nsDi(r));edNu(nuDi(r));ed.nsMio=ed.nuMio=true;const c=catFor(k,r.name);if(c!=='Altro')$('#edc').value=c;
   for(const x of $$('#edsim .simile'))x.setAttribute('aria-pressed',x===b);
 });
 $('#b-edcerca').addEventListener('click',async()=>{
   const n=$('#edn').value,k=chiavi(n,ed.neg),giro=++ed.giro;if(!k.length){edSim([],'Scrivi almeno una parola del nome.');return}
-  edSim([],'Cerco su Open Food Facts…');
+  edSim([],'Ricerca su Open Food Facts…');
   let dove=ed.neg,l=await offCerca(gruppo(k)+delNegozio(dove),12);
   if(l&&!l.length&&dove&&giro===ed.giro){dove='';l=await offCerca(gruppo(k),12)}
   if(giro!==ed.giro)return;
@@ -779,7 +845,7 @@ $('#b-edcerca').addEventListener('click',async()=>{
 });
 $('#edform').addEventListener('submit',e=>{
   e.preventDefault();const n=cap($('#edn').value);if(!n){$('#edn').focus();return}
-  const k=matchKey(n);ed.giro++;ed.el.close();ed.salva({n,v:ed.v||guessV(n,k),c:$('#edc').value,ns:ed.nsMio||parole(n)===ed.nome?ed.ns:null});
+  const k=matchKey(n);ed.giro++;ed.el.close();ed.salva({n,v:ed.v||guessV(n,k),c:$('#edc').value,ns:ed.nsMio||parole(n)===ed.nome?ed.ns:null,nu:ed.nuMio||parole(n)===ed.nome?ed.nu:null});
 });
 $('#b-edx').addEventListener('click',()=>ed.el.close());
 ed.el.addEventListener('click',e=>{if(e.target===ed.el)ed.el.close()});
@@ -787,11 +853,11 @@ ed.el.addEventListener('close',()=>{ed.giro++});
 addEventListener('hashchange',()=>{for(const d of [ed.el,$('#agg'),$('#imp')])if(d.open)d.close()});
 function modificaDispensa(it){
   if(!it)return;
-  apriModifica(it,{casa:it,titolo:it.n,neg:NEGOZI[it.l?.split('|')[0]]?it.l.split('|')[0]:''},r=>{
-    const id='p'+slug(r.n),altro=id!==it.id&&S.pantry.get(id),nuovo={...it,...r,id,k:matchKey(r.n)||(r.n===it.n?it.k:null),q:ed.q+(altro?altro.q||1:0)};
+  apriModifica(it,{casa:it,titolo:it.n,neg:negDi(it)},r=>{
+    const id='p'+slug(r.n),altro=id!==it.id&&S.pantry.get(id),nuovo={...it,...r,id,k:matchKey(r.n)||(r.n===it.n?it.k:null),q:ed.q+(altro?altro.q||1:0),nv:r.n===it.n?it.nv:0};
     if(it.l)impara(it.l,r);
     S.pantry.delete(it.id);store.put('pantry',nuovo);
-    toast(`Ho modificato ${r.n}`,'Annulla',()=>{S.pantry.delete(id);store.put('pantry',...[it,altro].filter(Boolean))});
+    toast([r.n,'Prodotto modificato'],'Annulla',()=>{S.pantry.delete(id);store.put('pantry',...[it,altro].filter(Boolean))});
   });
 }
 $('#b-rtxt').addEventListener('click',()=>{$('#rtxtbox').hidden=!$('#rtxtbox').hidden;if(!$('#rtxtbox').hidden)$('#rtxt').focus()});
@@ -880,7 +946,7 @@ async function leggiFoto(file){
   const src=await apriFoto(file),W=src.width||src.naturalWidth,H=src.height||src.naturalHeight,carta=trovaCarta(src,W,H);
   await loadScript(OCR);
   let giro='';
-  const lettore=await window.Tesseract.createWorker('ita',1,{workerPath:OCR.replace('tesseract.min','worker.min'),logger:m=>{if(m.status==='recognizing text')rStat(`Leggo lo scontrino${giro}… ${Math.round(m.progress*100)}%`,true)}});
+  const lettore=await window.Tesseract.createWorker('ita',1,{workerPath:OCR.replace('tesseract.min','worker.min'),logger:m=>{if(m.status==='recognizing text')rStat(`Lettura dello scontrino${giro}… ${Math.round(m.progress*100)}%`,true)}});
   try{
     await lettore.setParameters({tessedit_pageseg_mode:'6'});
     /* se la carta è più larga che alta può essere fotografata di traverso; se non esce niente si prova la foto intera */
@@ -905,88 +971,25 @@ async function importa(f){
   if(!f)return;
   if(f.size>30e6){rStat('Questo file è troppo grande: il massimo è 30 MB.');return}
   let tipo=null;try{tipo=await tipoFile(f)}catch{}
-  if(!tipo){rStat('Non posso aprire questo file: scegli un PDF o un\'immagine JPEG, PNG o WebP.');return}
+  if(!tipo){rStat('Questo file non si può aprire: scegli un PDF o un\'immagine JPEG, PNG o WebP.');return}
   const pdf=tipo==='pdf';
   const tasti=$$('#imp-acts button');if(tasti[0].disabled)return;
   tasti.forEach(b=>b.disabled=true);$('#rrev').hidden=true;$('#impvia').hidden=false;S.review=[];giroR++;correggendo=false;
-  rStat(pdf?'Apro il PDF…':'Preparo la foto. La prima volta scarico circa 3 MB…',true);
+  rStat(pdf?'Apertura del PDF…':'Preparazione della foto. La prima volta si scaricano circa 3 MB…',true);
   try{
     const t=pdf?await readPdf(f):await leggiFoto(f),l=parseLocal(t);
     $('#rtxt').value=t;$('#rtxtbox').hidden=true;
     if(l.length)showReview(l,t);
-    else rStat(pdf?'In questo PDF non trovo righe leggibili: prova con una foto o uno screenshot.':'Non riesco a leggere i prodotti: riprova con più luce, più da vicino e con lo scontrino ben disteso.');
-  }catch{rStat(pdf?'Non riesco ad aprire questo PDF.':navigator.onLine?'Non riesco a leggere questa foto: provane un\'altra o incolla il testo.':'Per leggere la prima foto serve la connessione: riprova quando sei online.')}
-  finally{tasti.forEach(b=>b.disabled=false);if(!$('#imp').open)toast(S.review.length?'Lo scontrino è pronto':'Non riesco a leggere lo scontrino','Apri',()=>{nav('dispensa');$('#imp').showModal()})}
+    else rStat(pdf?'In questo PDF non ci sono righe leggibili: prova con una foto o uno screenshot.':'I prodotti non si leggono: riprova con più luce, più da vicino e con lo scontrino ben disteso.');
+  }catch{rStat(pdf?'Questo PDF non si apre: prova con uno screenshot o incolla il testo.':navigator.onLine?'Questa foto non si legge: provane un\'altra o incolla il testo.':'Per leggere la prima foto serve la connessione: riprova quando sei online.')}
+  finally{tasti.forEach(b=>b.disabled=false);if(!$('#imp').open)toast(S.review.length?'Lo scontrino è pronto':'Scontrino non leggibile','Apri',()=>{nav('dispensa');$('#imp').showModal()})}
 }
 $('#b-rfoto').addEventListener('click',()=>$('#f-rfoto').click());
 for(const id of ['#f-rfoto','#f-rpdf'])$(id).addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';importa(f)});
 $('#b-rfix').addEventListener('click',()=>{giroR++;correggendo=true;$('#rtxtbox').hidden=false;$('#rrev').hidden=true;rStat('Correggi le righe sbagliate, poi tocca "Leggi lo scontrino".');$('#rtxt').focus()});
 
-/* ---------- RICETTE ---------- */
-const RC=RICETTE.map((r,i)=>{let k=0,p=0;for(const [key,g] of r.i){k+=INGR[key][1]*g/100;p+=INGR[key][2]*g/100}return {...r,id:i,k,p}});
-const KP=[['Tutte',0,0],['Fino a 450',0,450],['450–600',450,600],['600–750',600,750],['750–900',750,900]];
-/* il pasto segue l'ora e non si salva: di sera si apre sempre su Cena */
-const F={min:0,max:0,fit:true,miss:2,prot:false,pers:1,...LS.get('dv:f'),meal:new Date().getHours()<16?'p':'c'};
-function haveKeys(){const s=new Set(BASE);for(const it of S.pantry.values())if(it.k&&it.v!=='no')s.add(it.k);return s}
-const gr=g=>g<20?Math.round(g):Math.round(g/5)*5;
-function syncF(){
-  LS.set('dv:f',F);
-  $$('#f-meal button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===F.meal));
-  $$('#f-kp button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.min===F.min&&+b.dataset.max===F.max));
-  $$('#f-miss button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===F.miss));
-  if(document.activeElement!==$('#kmin'))$('#kmin').value=F.min||'';
-  if(document.activeElement!==$('#kmax'))$('#kmax').value=F.max||'';
-  $('#f-fit').checked=F.fit;$('#f-prot').checked=F.prot;
-  $('#persn').textContent=F.pers===1?'1 persona':`${F.pers} persone`;$('#b-pmeno').disabled=F.pers<=1;$('#b-ppiu').disabled=F.pers>=8;
-  const custom=(F.min||F.max)&&!KP.some(([,a,b])=>a===F.min&&b===F.max);
-  $('#f-sum').textContent=[custom?(F.max?`${F.min||0}–${F.max} kcal`:`da ${F.min} kcal`):'',F.miss===99?'anche con molti ingredienti mancanti':F.miss?`max ${F.miss} mancant${F.miss===1?'e':'i'}`:'solo con quello che ho',F.fit?'porzioni adattate':'',F.prot?'20 g di proteine':''].filter(Boolean).join(' · ');
-}
-function renderRecipes(){
-  const have=haveKeys(),empty=!S.pantry.size,cena=F.meal==='c';
-  const lo=F.min||0,hi=F.max||Infinity,ranged=!!(F.min||F.max);
-  const target=F.min&&F.max?(F.min+F.max)/2:F.max?F.max*.92:F.min?F.min*1.1:0;
-  /* tutte quelle che rispettano pasto, calorie e proteine; poi si guarda cosa manca */
-  const all=RC.filter(r=>r.m.includes(F.meal)).map(r=>{
-    const f=F.fit&&ranged?Math.round(Math.min(1.6,Math.max(.6,target/r.k))*20)/20:1;
-    return {r,f,kcal:r.k*f,prot:r.p*f,miss:r.i.filter(([k,,o])=>!o&&!have.has(k)).map(x=>x[0]),used:r.i.filter(([k])=>have.has(k)&&!BASE.includes(k)).length};
-  }).filter(x=>x.kcal>=lo-1&&x.kcal<=hi+1&&(!F.prot||x.prot>=20))
-    .sort((a,b)=>a.miss.length-b.miss.length||b.used-a.used||Math.abs(a.kcal-target)-Math.abs(b.kcal-target));
-  const full=all.filter(x=>!x.miss.length).length;
-  $('#b-cook').hidden=empty;$('#cooktxt').textContent=full?`${cena?'Cena':'Pranzo'}: hai già tutto per ${full} ricett${full===1?'a':'e'}`:'Vedi cosa puoi cucinare';
-  $('#b-riempi').hidden=!empty;
-  let out=empty?all:all.filter(x=>x.miss.length<=F.miss),near=false;
-  if(!out.length&&all.length){near=true;out=all.slice(0,6)}
-  $('#rcount').textContent=near?`Nessuna ricetta con ${F.miss?'al massimo '+F.miss+' ingredient'+(F.miss===1?'e':'i')+' mancant'+(F.miss===1?'e':'i'):'tutti gli ingredienti in casa'}: ecco le più vicine`:`${out.length} ricett${out.length===1?'a':'e'} per ${cena?'cena':'pranzo'}`;
-  const open=new Set($$('#rlist details[open]').map(d=>d.dataset.r));
-  $('#rlist').innerHTML=out.length?out.map(x=>card(x,have,empty,open)).join(''):`<div class="empty">Nessuna ricetta con questi filtri. Prova a cambiare le calorie o a togliere il minimo di proteine.</div>`;
-}
-const inSpesa=miss=>miss.every(k=>S.spesa.has(k));
-function card({r,f,kcal,prot,miss},have,empty,open){
-  const nome=k=>esc(INGR[k][0]);
-  const chips=r.i.filter(([k])=>!BASE.includes(k)).map(([k,,o])=>`<li class="${empty?'n':have.has(k)?'':o?'o':'m'}">${nome(k)}${!have.has(k)&&o?' (facoltativo)':''}</li>`).join('');
-  const dosi=r.i.map(([k,g,o])=>k==='spezie'?`<li>Sale, pepe, aglio ed erbe: quanto basta</li>`:`<li>${nome(k)}${o?' (facoltativo)':''}: <b>${gr(g*f*F.pers)} g</b></li>`).join('');
-  const mtxt=empty?'':miss.length?`<span class="st">${miss.length===1?'Manca 1 ingrediente':`Mancano ${miss.length} ingredienti`}</span>`:'<span class="st full">Hai tutto</span>';
-  const spesa=!empty&&miss.length?`<div class="manca"><p>Ti ${miss.length===1?'manca':'mancano'}: ${miss.map(k=>nome(k).toLowerCase()).join(', ')}</p><button class="btn" type="button" data-sp="${miss.join(' ')}"${inSpesa(miss)?' disabled':''}>${inSpesa(miss)?'Nella lista della spesa':'Metti nella lista della spesa'}</button></div>`:'';
-  return `<article class="rc"><div class="rh"><h3>${esc(r.n)}</h3><div class="kcal">${fmt(kcal)}<small>kcal${f!==1?' · porzione ×'+String(f).replace('.',','):''}</small></div></div>
-  <p class="meta">${mtxt}<span>${r.t} min</span><span>${fmt(prot)} g proteine</span></p><ul class="ings">${chips}</ul>
-  <details data-r="${r.id}"${open.has(String(r.id))?' open':''}><summary>Dosi e procedimento</summary>${spesa}<p class="per">Dosi per ${F.pers===1?'1 persona':F.pers+' persone'}.${F.pers>1&&/\d ml/.test(r.s.join(' '))?' L\'acqua indicata nei passaggi è per 1 persona.':''}</p><ul class="dosi">${dosi}</ul><ol>${r.s.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></details></article>`;
-}
-$('#rlist').addEventListener('click',e=>{
-  const b=e.target.closest('[data-sp]');if(!b)return;const n=toSpesa(b.dataset.sp.split(' '));
-  renderRecipes();toast(n===1?'Aggiunto alla lista della spesa':`${n} ingredienti nella lista della spesa`,'Vedi',()=>{mostra('spesa');nav('dispensa',true)});
-});
-$('#b-riempi').addEventListener('click',()=>{mostra('casa');nav('dispensa',true)});
-for(const [id,d] of [['b-pmeno',-1],['b-ppiu',1]])$('#'+id).addEventListener('click',()=>{F.pers=Math.min(8,Math.max(1,F.pers+d));syncF();renderRecipes()});
-$('#f-kp').innerHTML=KP.map(([l,a,b])=>`<button type="button" data-min="${a}" data-max="${b}">${l}</button>`).join('');
-$('#f-meal').addEventListener('click',e=>{const b=e.target.closest('button');if(b){F.meal=b.dataset.v;syncF();renderRecipes()}});
-$('#f-kp').addEventListener('click',e=>{const b=e.target.closest('button');if(b){F.min=+b.dataset.min;F.max=+b.dataset.max;syncF();renderRecipes()}});
-$('#f-miss').addEventListener('click',e=>{const b=e.target.closest('button');if(b){F.miss=+b.dataset.v;syncF();renderRecipes()}});
-for(const id of ['kmin','kmax'])$('#'+id).addEventListener('input',()=>{const a=Math.max(0,+$('#kmin').value||0),b=Math.max(0,+$('#kmax').value||0);F.min=a;F.max=b&&b<a?0:b;syncF();renderRecipes()});
-$('#f-fit').addEventListener('change',e=>{F.fit=e.target.checked;syncF();renderRecipes()});
-$('#f-prot').addEventListener('change',e=>{F.prot=e.target.checked;syncF();renderRecipes()});
-
 /* ---------- Schede, avvisi, avvio ---------- */
-const VIEWS=['controlla','dispensa','ricette'];
+const VIEWS=['controlla','dispensa'];
 const pos={};let tab=null;
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 function go(t){
@@ -995,7 +998,6 @@ function go(t){
   if(tab)pos[tab]=scrollY;tab=t;document.body.dataset.scheda=t;scan.close();
   for(const v of VIEWS){$('#v-'+v).hidden=v!==t;$(`[data-tab=${v}]`).setAttribute('aria-current',v===t?'page':'false')}
   window.scrollTo(0,pos[t]||0);
-  const on=t==='ricette'&&$('#f-kp [aria-pressed=true]');if(on)$('#f-kp').scrollLeft=on.offsetLeft-16;
 }
 /* passa dall'indirizzo, così il tasto indietro torna alla scheda precedente; top = ricomincia dall'alto */
 function nav(t,top){
@@ -1005,8 +1007,9 @@ function nav(t,top){
 $$('.tabs button').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.tab)));
 addEventListener('hashchange',()=>go(location.hash.slice(1)));
 let tt;
+/* msg = frase, oppure [nome, frase]: il nome va in grassetto. La frase parla del "prodotto", perché genere e numero del nome non si conoscono */
 function toast(msg,btn,fn,btn2,fn2){
-  const el=$('#toast');$('#toastmsg').textContent=msg;
+  const el=$('#toast'),[nome,frase]=Array.isArray(msg)?msg:['',msg];$('#toastmsg').innerHTML=(nome?`<b>${esc(nome)}</b> `:'')+esc(frase);
   for(const [id,t,f] of [['#toastbtn',btn,fn],['#toastbtn2',btn2,fn2]]){const b=$(id);b.hidden=!t;if(t){b.textContent=t;b.onclick=()=>{el.hidden=true;f()}}}
   el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,btn?6000:3200);
 }
@@ -1015,5 +1018,5 @@ const isLight=()=>document.documentElement.dataset.theme==='light';
 function themeUI(){$('#b-theme').setAttribute('aria-label',isLight()?'Passa al tema scuro':'Passa al tema chiaro');$('meta[name=theme-color]')?.setAttribute('content',getComputedStyle(document.body).backgroundColor)}
 $('#b-theme').addEventListener('click',()=>{const t=isLight()?'dark':'light';document.documentElement.dataset.theme=t;LS.set('dv:theme',t);themeUI()});
 themeUI();
-go(location.hash.slice(1));syncF();store.init();
+go(location.hash.slice(1));store.init();LS.del('dv:f'); /* filtri delle ricette, che non ci sono più */
 }

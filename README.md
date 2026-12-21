@@ -2,13 +2,13 @@
 
 # VEGsite
 
-Un sito gratuito, in italiano, per chi mangia vegano. Ti dice se un prodotto è vegano, tiene il conto di cosa hai in casa e ti suggerisce cosa cucinare. È pensato per il telefono.
+Un sito gratuito, in italiano, per chi mangia vegano. Ti dice se un prodotto è vegano, tiene il conto di cosa hai in casa e mostra calorie e valori nutrizionali. È pensato per il telefono.
 
 **[Apri VEGsite](https://mracom7.github.io/VEGsite/)**
 
 Non devi registrarti né installare niente. Per averlo sempre a portata di mano, aprilo dal telefono e scegli "Aggiungi a schermata Home" dal menu del browser.
 
-![Tre schermate di VEGsite: il verdetto su un prodotto, la dispensa e le ricette](docs/schermate.png)
+![Tre schermate di VEGsite: il verdetto su un prodotto, la dispensa e i valori nutrizionali](docs/schermate.png)
 
 ## Come funziona
 
@@ -30,7 +30,7 @@ I verdetti possibili:
 | **Sembra vegano** | nella lista che hai incollato non risultano ingredienti animali |
 | **Da verificare** | c'è qualcosa di origine incerta, come E471 o gli aromi naturali, oppure gli ingredienti non sono in italiano |
 | **Non vegano** | contiene almeno un ingrediente di origine animale |
-| **Non so ancora** | il prodotto non si trova o mancano i suoi ingredienti |
+| **Senza verdetto** | il prodotto non si trova o mancano i suoi ingredienti |
 
 I prodotti già controllati restano nella cronologia, così li ritrovi subito.
 
@@ -47,7 +47,15 @@ Per aggiungere prodotti usa la barra in basso:
 - **Codice**: inquadra il codice a barre;
 - **Scontrino**: fotografa quello di carta, carica un PDF o un'immagine (JPEG, PNG, WebP), oppure incolla il testo. Va bene di qualsiasi supermercato.
 
-Tocca un prodotto per modificarlo, cambiare il numero di confezioni o segnarlo come finito. Il tasto − toglie una confezione.
+Tocca un prodotto per vedere i valori nutrizionali, modificarlo, cambiare il numero di confezioni o segnarlo come finito. Il tasto − toglie una confezione.
+
+#### Calorie e valori nutrizionali
+
+Sotto ogni prodotto trovi le calorie per 100 g, o per 100 ml se è liquido. Toccalo per vedere anche grassi, carboidrati, zuccheri, fibre, proteine e sale.
+
+- I valori sono quelli del prodotto su Open Food Facts.
+- "Circa" indica valori medi, per alimenti semplici come riso o zucchine, oppure presi da un prodotto simile.
+- Se mancano, tocca "Cerca i valori nutrizionali" in fondo all'elenco. Puoi anche aprire il prodotto e sceglierlo tra quelli trovati.
 
 #### Scontrini
 
@@ -59,12 +67,6 @@ Tocca un prodotto per modificarlo, cambiare il numero di confezioni o segnarlo c
 
 Accanto ai prodotti trovi il Nutri-Score, quando è disponibile su Open Food Facts. Se manca, puoi scegliere tu la lettera che vedi sulla confezione. Il bordo tratteggiato indica una stima, usata per alimenti semplici come ceci o riso. Tocca una lettera in cima all'elenco per vedere solo i prodotti che ce l'hanno.
 
-### Ricette
-
-Trovi ricette vegane per pranzo e cena. In cima ci sono quelle per cui hai già tutto. Puoi filtrarle per calorie, proteine e numero di ingredienti che mancano, e scegliere per quante persone cucini. Se indichi le calorie, le dosi si adattano da sole.
-
-Con un tocco aggiungi alla lista della spesa gli ingredienti che mancano.
-
 ## Quanto è affidabile
 
 Il verdetto è indicativo: **per allergie o dubbi conta sempre l'etichetta**.
@@ -72,12 +74,12 @@ Il verdetto è indicativo: **per allergie o dubbi conta sempre l'etichetta**.
 - I dati sui prodotti vengono da [Open Food Facts](https://it.openfoodfacts.org), un archivio aperto a cui chiunque può contribuire. Possono essere incompleti o non aggiornati.
 - Gli ingredienti vengono riconosciuti in automatico: qualche errore è possibile.
 - La scritta "può contenere tracce di…" è un avviso per chi è allergico: non cambia il verdetto.
-- Calorie e proteine delle ricette sono stime.
+- I valori nutrizionali medi sono indicativi: per quelli esatti guarda la confezione.
 - Il Nutri-Score confronta prodotti dello stesso tipo e non dice se un prodotto è vegano. Se è diverso da quello sulla confezione, vale la confezione.
 
 ## I tuoi dati
 
-Dispensa, lista della spesa, cronologia, correzioni e filtri restano nel browser del tuo dispositivo. Non passano da un telefono all'altro e si perdono se cancelli i dati del browser.
+Dispensa, lista della spesa, cronologia e correzioni restano nel browser del tuo dispositivo. Non passano da un telefono all'altro e si perdono se cancelli i dati del browser.
 
 Foto e scontrini vengono letti sul dispositivo e non vengono caricati da nessuna parte. Il sito usa questi servizi esterni:
 
@@ -89,6 +91,7 @@ Foto e scontrini vengono letti sul dispositivo e non vengono caricati da nessuna
 
 - App creata usando [Claude](https://claude.com/claude-code) di Anthropic.
 - Dati sui prodotti: [Open Food Facts](https://world.openfoodfacts.org), licenza [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
+- Valori nutrizionali medi: [USDA FoodData Central](https://fdc.nal.usda.gov), di pubblico dominio.
 - Lettura di codici a barre, PDF e foto: [ZXing](https://github.com/zxing-js/library), [PDF.js](https://mozilla.github.io/pdf.js/) e [Tesseract.js](https://github.com/naptha/tesseract.js).
 - Carattere: [Arimo](https://fonts.google.com/specimen/Arimo).
 
