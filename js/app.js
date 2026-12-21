@@ -118,12 +118,21 @@ async function offGet(url){
 }
 const OFF_F='code,product_name,product_name_it,brands,ingredients_text_it,ingredients_text,ingredients_analysis_tags,labels_tags,allergens_tags,traces_tags';
 async function offProduct(ean){const j=await offGet(`https://world.openfoodfacts.org/api/v2/product/${ean}.json?fields=${OFF_F}`);if(j===undefined)return undefined;return j?.status===1&&j.product?j.product:null}
-async function offSearch(q){const j=await offGet(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=10&lc=it&tagtype_0=countries&tag_contains_0=contains&tag_0=italy&fields=${OFF_F}`);return Array.isArray(j?.products)?j.products.filter(p=>p.code&&(p.product_name_it||p.product_name)):j===undefined?undefined:[]}
+/* ricerca per nome: il servizio dedicato di Open Food Facts. /cgi/search.pl non va usato: agli anonimi risponde 503.
+   La query è in sintassi Lucene, quindi dal testo passano solo lettere, numeri e apostrofi, in minuscolo (AND, OR, NOT) */
+const senzaLingua=t=>String(t).replace(/^\w\w:/,'');
+async function offSearch(q){
+  q=q.toLowerCase().replace(/[^\p{L}\p{N}']+/gu,' ').trim();if(!q)return [];
+  const j=await offGet(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q+' countries:"en:italy"')}&langs=it&page_size=10&fields=code,product_name,product_name_it,brands,labels,allergens,ingredients_text,ingredients_text_it,ingredients_analysis_tags`);
+  if(j===undefined)return undefined;
+  return (Array.isArray(j?.hits)?j.hits:[]).filter(p=>/^\d+$/.test(p.code)&&(p.product_name_it||p.product_name))
+    .map(p=>({...p,brands:cap(senzaLingua([].concat(p.brands||'')[0])),labels_tags:p.labels,allergens_tags:p.allergens}));
+}
 const TRACCE={nuts:'frutta a guscio',milk:'latte',eggs:'uova',soybeans:'soia',gluten:'glutine',peanuts:'arachidi','sesame-seeds':'sesamo',celery:'sedano',mustard:'senape',fish:'pesce',crustaceans:'crostacei',molluscs:'molluschi',lupin:'lupini','sulphur-dioxide-and-sulphites':'solfiti'};
 function fromOFF(p,ean){
   const name=str(p.product_name_it)||str(p.product_name)||'Prodotto '+ean;
   /* analyze conosce solo l'italiano: su un testo in un'altra lingua il suo silenzio non vale come "vegano" */
-  const it=str(p.ingredients_text_it),ingr=it||str(p.ingredients_text);
+  const pulito=t=>str(t).replace(/_/g,''),it=pulito(p.ingredients_text_it),ingr=it||pulito(p.ingredients_text); /* _latte_ = allergene segnato da OFF */
   const tags=p.ingredients_analysis_tags||[],labels=p.labels_tags||[],all=p.allergens_tags||[];
   const a=ingr?analyze(ingr):{v:null,non:[],may:[],traces:[]};
   const AL={'en:milk':'Allergene dichiarato: latte','en:eggs':'Allergene dichiarato: uova','en:fish':'Allergene dichiarato: pesce','en:crustaceans':'Allergene dichiarato: crostacei','en:molluscs':'Allergene dichiarato: molluschi'};
