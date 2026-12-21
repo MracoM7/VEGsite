@@ -102,11 +102,19 @@ function draw(kind){if(kind==='checks')renderHistory();else if(kind==='spesa')re
 
 /* ---------- Open Food Facts ----------
    undefined = non raggiungibile, null o lista vuota = prodotto non trovato */
+let busy=false; /* l'ultima richiesta è fallita per colpa del servizio, non della connessione */
 async function offGet(url){
-  const c=new AbortController(),tm=setTimeout(()=>c.abort(),8000);
-  try{const r=await fetch(url,{signal:c.signal});if(!r.ok)return r.status===404?null:undefined;return await r.json()}
-  catch{return undefined}
-  finally{clearTimeout(tm)}
+  for(let giro=0;;giro++){
+    const c=new AbortController(),tm=setTimeout(()=>c.abort(),8000);busy=false;
+    try{
+      const r=await fetch(url,{signal:c.signal});
+      if(r.ok)return await r.json();
+      if(r.status===404)return null;
+      busy=true;if(giro||r.status<500)return undefined;
+    }catch(e){busy=e?.name==='AbortError';return undefined}
+    finally{clearTimeout(tm)}
+    await new Promise(r=>setTimeout(r,1500)); /* spesso è un sovraccarico di un attimo: un solo altro tentativo */
+  }
 }
 const OFF_F='code,product_name,product_name_it,brands,ingredients_text_it,ingredients_text,ingredients_analysis_tags,labels_tags,allergens_tags,traces_tags';
 async function offProduct(ean){const j=await offGet(`https://world.openfoodfacts.org/api/v2/product/${ean}.json?fields=${OFF_F}`);if(j===undefined)return undefined;return j?.status===1&&j.product?j.product:null}
@@ -114,7 +122,8 @@ async function offSearch(q){const j=await offGet(`https://world.openfoodfacts.or
 const TRACCE={nuts:'frutta a guscio',milk:'latte',eggs:'uova',soybeans:'soia',gluten:'glutine',peanuts:'arachidi','sesame-seeds':'sesamo',celery:'sedano',mustard:'senape',fish:'pesce',crustaceans:'crostacei',molluscs:'molluschi',lupin:'lupini','sulphur-dioxide-and-sulphites':'solfiti'};
 function fromOFF(p,ean){
   const name=str(p.product_name_it)||str(p.product_name)||'Prodotto '+ean;
-  const ingr=str(p.ingredients_text_it)||str(p.ingredients_text);
+  /* analyze conosce solo l'italiano: su un testo in un'altra lingua il suo silenzio non vale come "vegano" */
+  const it=str(p.ingredients_text_it),ingr=it||str(p.ingredients_text);
   const tags=p.ingredients_analysis_tags||[],labels=p.labels_tags||[],all=p.allergens_tags||[];
   const a=ingr?analyze(ingr):{v:null,non:[],may:[],traces:[]};
   const AL={'en:milk':'Allergene dichiarato: latte','en:eggs':'Allergene dichiarato: uova','en:fish':'Allergene dichiarato: pesce','en:crustaceans':'Allergene dichiarato: crostacei','en:molluscs':'Allergene dichiarato: molluschi'};
@@ -124,14 +133,15 @@ function fromOFF(p,ean){
   if(a.v==='no')v='no',reasons=[...a.non,...alr];
   /* dichiarato vegano ma con un allergene animale: di solito è una traccia segnata male. Lo si dice comunque */
   else if(alr.length&&vegLabel&&!tags.includes('en:non-vegan')){
-    v=ingr?'si':'forse';reasons=['Sulla confezione è dichiarato vegano'+(ingr?' e tra gli ingredienti non ce ne sono di origine animale.':'.'),`Open Food Facts riporta però ${alr.length===1?'un allergene':'allergeni'} di origine animale (${alr.map(x=>x.split(': ')[1]).join(', ')}): in caso di allergia controlla l'etichetta.`];
+    v=it?'si':'forse';reasons=['Sulla confezione è dichiarato vegano'+(it?' e tra gli ingredienti non ce ne sono di origine animale.':'.'),`Open Food Facts riporta però ${alr.length===1?'un allergene':'allergeni'} di origine animale (${alr.map(x=>x.split(': ')[1]).join(', ')}): in caso di allergia controlla l'etichetta.`];
   }
   else if(alr.length)v='no',reasons=alr;
   else if(tags.includes('en:non-vegan')){v='no';reasons=['Open Food Facts lo classifica non vegano.']}
   else if(vegLabel){v='si';reasons=['Sulla confezione è dichiarato vegano.']}
   else if(tags.includes('en:vegan')&&!a.may.length){v='si';reasons=['Nessun ingrediente di origine animale.']}
   else if(a.may.length||tags.includes('en:maybe-vegan')){v='forse';reasons=a.may.length?a.may:['Alcuni ingredienti potrebbero essere di origine animale.']}
-  else if(ingr){v='si';reasons=['Nessun ingrediente di origine animale riconosciuto.']}
+  else if(it){v='si';reasons=['Nessun ingrediente di origine animale riconosciuto.']}
+  else if(ingr){v='forse';reasons=['Gli ingredienti non sono in italiano e non posso controllarli: guarda la confezione.']}
   else{v='nd';reasons=['Su Open Food Facts mancano gli ingredienti di questo prodotto.']}
   const tr=(p.traces_tags||[]).map(t=>{t=t.replace(/^\w+:/,'');return TRACCE[t]||t.replace(/-/g,' ')}).join(', ');
   return {v,name,brand:str(p.brands).split(',')[0]||'',ean,reasons,traces:tr?`Può contenere tracce di ${tr}.`:a.traces.join(' '),ingr:ingr.slice(0,1500),src:'off',q:ean,t:Date.now()};
@@ -283,7 +293,7 @@ function localName(q){
   if(k)return INGR[k][5]==='s'?{...r,v:'si',reasons:[`${INGR[k][0]}: prodotto vegetale di base.`]}:{...r,v:'forse',reasons:[`${INGR[k][0]}: a volte contiene latte, uova o strutto. Controlla gli ingredienti.`]};
   return {...r,v:'nd',src:'',reasons:['Non ho trovato questo prodotto.']};
 }
-const OFFLINE='Non riesco a raggiungere Open Food Facts: controlla la connessione e riprova.';
+const guasto=()=>busy?'Open Food Facts è sovraccarico in questo momento: riprova tra poco.':'Non riesco a raggiungere Open Food Facts: controlla la connessione e riprova.';
 const MESE=2592e6;
 async function checkEAN(ean,o={}){
   $('#q').value=ean;
@@ -291,7 +301,7 @@ async function checkEAN(ean,o={}){
   const c=newC();showPending('Cerco su Open Food Facts…');const p=await offProduct(ean);if(c.signal.aborted)return;
   if(p){const r=fromOFF(p,ean);saveCheck(r);showResult(r,o);return}
   if(h){showResult({...h,fromHist:true},o);return}
-  if(p===undefined)showResult({v:'nd',name:'Codice '+ean,reasons:[OFFLINE]},{...o,retry:()=>checkEAN(ean,o)});
+  if(p===undefined)showResult({v:'nd',name:'Codice '+ean,reasons:[guasto()]},{...o,retry:()=>checkEAN(ean,o)});
   else showResult({v:'nd',name:'Codice '+ean,ean,reasons:['Il prodotto non è su Open Food Facts. Se hai la confezione, copia o scrivi gli ingredienti: li controllo io.']},o);
 }
 async function checkName(q){
@@ -310,8 +320,8 @@ async function searchProducts(q){
   const c=newC();showPending('Cerco su Open Food Facts…');const list=await offSearch(q);if(c.signal.aborted)return;
   if(list?.length){showList(q,list.map(p=>fromOFF(p,String(p.code))).sort((a,b)=>ORD.indexOf(a.v)-ORD.indexOf(b.v)));return}
   const n=norm(q),old=[...S.checks.values()].filter(c=>norm(c.name+' '+c.brand).includes(n)).sort((a,b)=>b.t-a.t).slice(0,10).map(c=>({...c,fromHist:true}));
-  if(old.length){showList(q,old,list?'Non ho trovato altro: ecco quelli che hai già controllato.':'Senza connessione: ecco quelli che hai già controllato.');return}
-  showResult({...localName(q),v:'nd',src:'',reasons:[list?'Non ho trovato prodotti con questo nome. Prova con meno parole, oppure incolla gli ingredienti.':OFFLINE]},list?{}:{retry:()=>searchProducts(q)});
+  if(old.length){showList(q,old,list?'Non ho trovato altro: ecco quelli che hai già controllato.':`${busy?'Open Food Facts non risponde':'Senza connessione'}: ecco quelli che hai già controllato.`);return}
+  showResult({...localName(q),v:'nd',src:'',reasons:[list?'Non ho trovato prodotti con questo nome. Prova con meno parole, oppure incolla gli ingredienti.':guasto()]},list?{}:{retry:()=>searchProducts(q)});
 }
 /* lista ingredienti: libera, oppure riferita a un prodotto già identificato dal codice */
 let ingrOf=null;

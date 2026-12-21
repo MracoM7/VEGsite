@@ -28,7 +28,7 @@ I verdetti possibili:
 | --- | --- |
 | **Vegano** | nessun ingrediente di origine animale, oppure il prodotto è dichiarato vegano |
 | **Sembra vegano** | nella lista che hai incollato non ho riconosciuto ingredienti animali |
-| **Da verificare** | c'è qualcosa di origine incerta, come E471 o gli aromi naturali |
+| **Da verificare** | c'è qualcosa di origine incerta, come E471 o gli aromi naturali, oppure gli ingredienti non sono in italiano |
 | **Non vegano** | contiene almeno un ingrediente di origine animale |
 | **Non so ancora** | il prodotto non si trova o mancano i suoi ingredienti |
 
