@@ -36,7 +36,7 @@ I prodotti controllati su Open Food Facts restano nella cronologia, così la vol
 
 ### Dispensa
 
-Aggiungi quello che hai in casa scrivendolo, anche più cose separate da virgola, con i suggerimenti che compaiono mentre scrivi, oppure importa lo scontrino digitale di Lidl Plus in PDF o come testo incollato. Prima di aggiungere i prodotti dello scontrino puoi rivederli e togliere quelli che non ti servono.
+Aggiungi quello che hai in casa scrivendolo, anche più cose separate da virgola, con i suggerimenti che compaiono mentre scrivi, oppure importa lo scontrino digitale del tuo supermercato, in PDF o come testo incollato. Prima di aggiungere i prodotti dello scontrino puoi rivederli e togliere quelli che non ti servono.
 
 ### Ricette
 

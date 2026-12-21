@@ -458,17 +458,43 @@ $('#b-share').addEventListener('click',async()=>{
 function rStat(msg,busy){
   $('#rstat').innerHTML=msg?`<div class="pend" style="padding:12px 0 0">${busy?'<span class="spin" aria-hidden="true"></span>':''}<span style="flex:1">${esc(msg)}</span></div>`:'';
 }
-const SKIP=/totale|subtotale|sconto|resto|contanti|pagamento|pagato|bancomat|carta|iva|importo|lidl|p\.? ?iva|documento|commerciale|cassa|scontrino|risparmio|punti|coupon|reso|cauzione|sacchett|shopper|busta|data|ora |n\. ?doc|vendita|euro$/i;
+/* Scontrini di qualsiasi supermercato: contano le righe "descrizione … prezzo".
+   Righe con un prezzo che non sono prodotti; parole intere, altrimenti "iva" cancella "oliva" */
+const SKIP=/\b(totale|subtotale|sub ?tot|tot|scont[oi]|resto|contant[ei]|pagament[oi]|pagato|bancomat|carta|credito|debito|satispay|ticket|iva|importo|documento|commerciale|scontrino|risparmio|risparmiato|punti|coupon|reso|cauzione|arrotondamento|riscosso|di cui|shopper|sacchett[oi]|vendita|buon[oi] (pasto|spesa|sconto))\b|^(data|ora|cassa|operatore|euro)\b|^(bust[ae]|bors[ae])( (bio|spesa|compost|biodegr|riutil|ortofrutta|grande|piccola|media)|$)|\d{2}[\/.-]\d{2}[\/.-]\d{2,4}/;
+const PREZZO=/^(.*?)(?:^|\s|€)\s*(-?\s?\d{1,4}[.,]\d{2}-?)\s*(?:€|eur)?\s*[*#]?\s*(?:[A-Z]{1,2}\d?)?\s*[*#]?$/i;
+const num=t=>parseFloat(String(t).replace(/\s/g,'').replace(',','.'));
+/* toglie dalla descrizione IVA, codici, formati e quantità; restituisce nome e numero di confezioni */
+function descr(t){
+  let q=1,m,prima;t=t.trim();
+  if(m=t.match(/^(\d{1,3})\s*(?:pz\.?|n[r.]*)?\s*[x×*]\s*(?:€\s*)?\d+[.,]\d{2}(?:\s*€)?(?=\s|$)/i)||t.match(/^(\d{1,2})\s*(?:pz\.?|[x×])\s+(?=\D)/i)){q=+m[1];t=t.slice(m[0].length)}
+  t=t.replace(/^\s*\d+[.,]\d+\s*(kg|g|l)\b.*$/i,'').replace(/^[*#\s]+/,'').replace(/^\d{5,14}\s+/,'');
+  do{prima=t;
+    if(m=t.match(/\s+\d+[.,]\d{2}\s*€?\s*[x×*]\s*(\d{1,3})$/i)||t.match(/\s+(\d{1,3})\s*[x×*]\s*€?\s*\d+[.,]\d{2}\s*€?$/i)||t.match(/\s+(\d{1,2})\s+€?\s*\d+[.,]\d{2}$/)){q=+m[1];t=t.slice(0,m.index)}
+    t=t.replace(/\s+\d{1,2}([.,]\d{1,2})?\s*%$/,'').replace(/\s+\*?VI\*?$/,'').replace(/\s*€$/,'').replace(/\s+\d{5,14}$/,'')
+      .replace(/\s+(?:(?:kg|gr?|lt?|ml|cl)\.?\s?\d+([.,]\d+)?|\d+([.,]\d+)?\s?(?:kg|gr?|lt?|ml|cl|pz)\.?)$/i,'').trim();
+  }while(t!==prima);
+  return {n:/[a-zà-ù]{3}/i.test(t)?t:'',q:Math.max(1,q)};
+}
 function parseLocal(txt){
-  const m={};
+  const m=new Map();let sopra='',ultimo=null,attesa=null;
   for(let line of String(txt).split(/\r?\n/)){
-    line=line.trim();if(!line||SKIP.test(line)||/^\d+([,.]\d+)?\s*(x|kg|pz)/i.test(line))continue;
-    const r=line.match(/^(.*?[a-zA-Z].*?)\s+-?\d+[,.]\d{2}\s*(€|eur)?\s*[A-Z*]?\s*$/i);if(!r)continue;
-    let n=r[1].replace(/\s+\d{1,2}([,.]\d+)?\s*%$/,'').replace(/\s{2,}.*$/,'').trim();if(n.length<3)continue;
-    n=cap(n.toLowerCase());const k=matchKey(n);
-    if(m[n])m[n].q++;else m[n]={n,o:r[1].trim(),k,c:catFor(k,n),v:guessV(n,k),q:1};
+    line=line.replace(/\s+/g,' ').trim();if(!line)continue;
+    if(SKIP.test(norm(line))){sopra='';ultimo=attesa=null;continue}
+    /* "2 x 0,79" da sola: vale per il prodotto vicino che costa proprio 2 × 0,79 */
+    const qt=line.match(/^(\d{1,3})\s*(?:pz\.?|n[r.]*)?\s*[x×*]\s*(?:€\s*)?(\d+[.,]\d{2})\s*€?$/i);
+    if(qt){const tot=qt[1]*num(qt[2]);if(ultimo&&Math.abs(ultimo.p-tot)<.011){ultimo.x.q+=qt[1]-1;ultimo=null}else attesa={q:+qt[1],tot};continue}
+    const r=line.match(PREZZO);
+    if(!r){sopra=/[a-zà-ù]{3}/i.test(line)&&!/^\d+[.,]\d+ ?(kg|g|l)\b/i.test(line)?line:'';continue}
+    if(/-/.test(r[2]))continue; /* sconto */
+    let {n,q}=descr(r[1]);const p=num(r[2]);
+    if(!n&&sopra&&r[1].trim())n=descr(sopra).n; /* nome sulla riga sopra, qui solo quantità o peso */
+    sopra='';if(!n)continue;
+    if(q===1&&attesa&&Math.abs(attesa.tot-p)<.011)q=attesa.q;attesa=null;
+    n=cap(n.toLowerCase());let x=m.get(n);
+    if(x)x.q+=q;else{const k=matchKey(n);m.set(n,x={n,o:r[1].trim(),k,c:catFor(k,n),v:guessV(n,k),q})}
+    ultimo=q===1?{x,p}:null;
   }
-  return Object.values(m).map(x=>({...x,sel:x.v!=='no'}));
+  return [...m.values()].map(x=>({...x,sel:x.v!=='no'}));
 }
 function showReview(list){
   S.review=list;rStat(list.length?`Ho trovato ${list.length} prodott${list.length===1?'o':'i'}: togli la spunta a quelli che non vuoi aggiungere.`:'');
@@ -491,9 +517,16 @@ async function readPdf(file){
   const doc=await window.pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
   let text='';
   for(let p=1;p<=Math.min(doc.numPages,4);p++){
-    const pg=await doc.getPage(p),tc=await pg.getTextContent();let y=null,line='';
-    for(const it of tc.items){const yy=it.transform[5];if(y!==null&&Math.abs(yy-y)>2){text+=line.trim()+'\n';line=''}line+=(/\S$/.test(line)&&/^\S/.test(it.str)?' ':'')+it.str;y=yy}
-    text+=line.trim()+'\n';
+    /* ricompone le righe dalla posizione: alcuni PDF scrivono prima tutti i nomi e poi tutti i prezzi */
+    const tc=await (await doc.getPage(p)).getTextContent(),righe=[];
+    for(const it of tc.items){
+      if(!it.str.trim())continue;const [,,,h,x,y]=it.transform;
+      let r=righe.find(r=>Math.abs(r.y-y)<=2.5);if(!r)righe.push(r={y,t:[]});r.t.push({x,h:Math.abs(h)||8,w:it.width,s:it.str});
+    }
+    for(const r of righe.sort((a,b)=>b.y-a.y)){
+      let fine=null;for(const t of r.t.sort((a,b)=>a.x-b.x)){text+=(fine!==null&&t.x-fine>t.h*.12?' ':'')+t.s;fine=t.x+t.w}
+      text+='\n';
+    }
   }
   return text;
 }
