@@ -374,7 +374,7 @@ function addItems(list){
 const SUGG=['ceci','lenticchie','fagioli','tofu','pasta','riso','passata','spinaci','zucchine','cipolla','patate','carote','broccoli','quinoa','avocado','bevanda'];
 function renderPantry(){
   const items=[...S.pantry.values()],have=new Set(items.map(i=>i.k));
-  $('#sugg').innerHTML=SUGG.filter(k=>!have.has(k)).slice(0,items.length?3:8).map(k=>`<button class="chip" type="button" data-k="${k}">+ ${esc(INGR[k][0])}</button>`).join('');
+  $('#sugg').innerHTML=SUGG.filter(k=>!have.has(k)).slice(0,8).map(k=>`<button class="chip" type="button" data-k="${k}">+ ${esc(INGR[k][0])}</button>`).join('');
   $('#suggbox').hidden=!$('#sugg').innerHTML;
   const tot=items.reduce((s,i)=>s+(i.q||1),0);
   $('#pcount').textContent=items.length?`${items.length} prodott${items.length===1?'o':'i'} in casa${tot>items.length?` (${tot} confezioni)`:''}.`:'Scrivi cosa hai in casa, anche più cose separate da virgola.';
@@ -492,7 +492,7 @@ $('#f-rpdf').addEventListener('change',async e=>{
 
 /* ---------- RICETTE ---------- */
 const RC=RICETTE.map((r,i)=>{let k=0,p=0;for(const [key,g] of r.i){k+=INGR[key][1]*g/100;p+=INGR[key][2]*g/100}return {...r,id:i,k,p}});
-const KP=[['Fino a 450',0,450],['450–600',450,600],['600–750',600,750],['750–900',750,900],['Tutte',0,0]];
+const KP=[['Tutte',0,0],['Fino a 450',0,450],['450–600',450,600],['600–750',600,750],['750–900',750,900]];
 const F=Object.assign({meal:new Date().getHours()<16?'p':'c',min:0,max:0,fit:true,miss:2,prot:false},LS.get('dv:f')||{});
 function haveKeys(){const s=new Set(BASE);for(const it of S.pantry.values())if(it.k&&it.v!=='no')s.add(it.k);return s}
 const gr=g=>g<20?Math.round(g):Math.round(g/5)*5;
@@ -524,7 +524,7 @@ function renderRecipes(){
   const sorter=(a,b)=>a.miss.length-b.miss.length||b.used-a.used||Math.abs(a.kcal-target)-Math.abs(b.kcal-target);
   out.sort(sorter);
   const full=out.filter(x=>!x.miss.length).length;
-  $('#b-cook').hidden=empty;$('#cooktxt').textContent=full?`${F.meal==='p'?'Pranzo':'Cena'}: hai già tutto per ${full} ricett${full===1?'a':'e'}`:'Vedi le ricette più vicine alla tua dispensa';
+  $('#b-cook').hidden=empty;$('#b-cook').classList.toggle('full',!!full);$('#cooktxt').textContent=full?`${F.meal==='p'?'Pranzo':'Cena'}: hai già tutto per ${full} ricett${full===1?'a':'e'}`:'Vedi le ricette più vicine alla tua dispensa';
   let near=[];
   if(!out.length&&!empty&&F.miss<99)near=RC.filter(r=>r.m.includes(F.meal)).map(r=>{let f=1;if(F.fit&&ranged){f=Math.min(1.6,Math.max(.6,target/r.k));f=Math.round(f*20)/20}return {r,f,kcal:r.k*f,prot:r.p*f,miss:r.i.filter(([k,,o])=>!o&&!have.has(k)).map(x=>x[0]),used:r.i.filter(([k])=>have.has(k)&&!BASE.includes(k)).length}}).filter(x=>x.kcal>=lo-1&&x.kcal<=hi+1&&(!F.prot||x.prot>=20)).sort(sorter).slice(0,6);
   $('#rcount').textContent=empty?`${out.length} ricette · la dispensa è vuota, le mostro tutte`:near.length?`Nessuna con ${F.miss?'al massimo '+F.miss+' ingredient'+(F.miss===1?'e':'i')+' mancant'+(F.miss===1?'e':'i'):'tutti gli ingredienti in casa'}: ecco le più vicine`:`${out.length} ricett${out.length===1?'a':'e'} per ${F.meal==='p'?'pranzo':'cena'}`;
@@ -535,7 +535,7 @@ function card({r,f,kcal,prot,miss}){
   const have=haveKeys();
   const chips=r.i.filter(([k])=>!BASE.includes(k)).map(([k,,o])=>`<li class="${have.has(k)?'':o?'o':'m'}">${esc(INGR[k][0])}${!have.has(k)&&o?' (facoltativo)':''}</li>`).join('');
   const dosi=r.i.map(([k,g,o])=>k==='spezie'?`<li>Sale, pepe, aglio ed erbe: q.b.</li>`:`<li>${esc(INGR[k][0])}${o?' (facoltativo)':''}: <b>${gr(g*f)} g</b></li>`).join('');
-  const mtxt=miss.length?`<span class="st">Manca: ${esc(miss.map(k=>INGR[k][0].toLowerCase()).join(', '))}</span>`:'<span class="st full">Hai tutto</span>';
+  const mtxt=miss.length?`<span class="st">${miss.length===1?'Manca 1 ingrediente':`Mancano ${miss.length} ingredienti`}</span>`:'<span class="st full">Hai tutto</span>';
   return `<article class="rc"><div class="rh"><h3>${esc(r.n)}</h3><div class="kcal">${fmt(kcal)}<small>kcal${f!==1?' · porzione ×'+String(f).replace('.',','):''}</small></div></div>
   <p class="meta">${mtxt}<span>${r.t} min</span><span>${fmt(prot)} g proteine</span></p><ul class="ings">${chips}</ul>
   <details><summary>Dosi e procedimento</summary><ul class="dosi">${dosi}</ul><ol>${r.s.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></details></article>`;
@@ -582,6 +582,7 @@ function go(t){
   if(!VIEWS.includes(t))t='controlla';
   for(const v of VIEWS){$('#v-'+v).hidden=v!==t;$(`[data-tab=${v}]`).setAttribute('aria-current',v===t?'page':'false')}
   window.scrollTo(0,0);
+  const on=t==='ricette'&&$('#f-kp [aria-pressed=true]');if(on)$('#f-kp').scrollLeft=on.offsetLeft-16;
 }
 $$('.tabs button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.tab)));
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEWS.includes(h))go(h)});
@@ -591,6 +592,11 @@ function toast(msg,btn,fn){
   if(btn){b.textContent=btn;b.onclick=()=>{el.hidden=true;fn()}}
   el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,btn?6000:3200);
 }
+/* tema: scuro se non si sceglie altro */
+const isLight=()=>document.documentElement.dataset.theme==='light';
+function themeUI(){$('#b-theme').setAttribute('aria-label',isLight()?'Passa al tema scuro':'Passa al tema chiaro');$('meta[name=theme-color]')?.setAttribute('content',getComputedStyle(document.body).backgroundColor)}
+$('#b-theme').addEventListener('click',()=>{const t=isLight()?'dark':'light';document.documentElement.dataset.theme=t;LS.set('dv:theme',t);themeUI()});
+themeUI();
 go(location.hash.slice(1));syncF();renderPantry();renderRecipes();renderHistory();aiUI();
 store.init();
 (async()=>{

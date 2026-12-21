@@ -43,7 +43,7 @@ Poi apri <http://localhost:8000>.
 | File | Contenuto |
 | --- | --- |
 | `index.html` | struttura della pagina |
-| `css/style.css` | stili, tema chiaro e scuro |
+| `css/style.css` | stili, tema scuro (predefinito) e chiaro |
 | `js/data.js` | ingredienti con valori nutrizionali, ricette |
 | `js/app.js` | logica dell'app |
 

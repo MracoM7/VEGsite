@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VEGsite</title>
 <meta name="claude:search" content="App da telefono, tutta in italiano, per controllare se un prodotto alimentare è vegano partendo dal nome, dal codice a barre, dalla foto dell'etichetta o dagli ingredienti incollati. Tiene una dispensa che si riempie a mano o leggendo lo scontrino Lidl e propone ricette vegane per pranzo e cena con filtro sulle calorie e porzioni adattate. Interfaccia verde con tre schede in basso: Controlla, Dispensa, Ricette. Simile a Vegan Oasis, 321 Vegan, Yuka o Open Food Facts.">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0d0d0c" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0f110c">
+<script>try{const t=JSON.parse(localStorage.getItem("dv:theme"));if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch{}</script>
 <link rel="icon" type="image/png" href="logo.png">
 <link rel="apple-touch-icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,16 +18,17 @@
   <span class="brand" role="img" aria-label="VEGsite"><span class="tile">veg</span>site</span>
   <span id="sync" class="sync" role="status">Avvio…</span>
   <claude-share></claude-share>
+  <button id="b-theme" class="ico" type="button"><svg class="i sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M5.6 18.4l1.1-1.1M17.3 6.7l1.1-1.1"/></svg><svg class="i moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
 </div></header>
 
 <main>
 <!-- ============ CONTROLLA ============ -->
 <section id="v-controlla" class="view" aria-label="Controlla un prodotto">
-  <div class="cover"><div class="w">
+  <div class="w"><div class="cover">
     <h1>È vegano?</h1>
-    <form id="qform" class="qrow" autocomplete="off">
+    <form id="qform" class="field" autocomplete="off">
       <input id="q" type="search" enterkeyhint="search" placeholder="Nome o codice a barre" aria-label="Nome del prodotto, codice a barre o lista ingredienti">
-      <button class="btn pri" type="submit">Controlla</button>
+      <button class="go" type="submit" aria-label="Controlla"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     </form>
     <div class="shots">
       <button class="shot" type="button" id="b-bar"><svg class="i" viewBox="0 0 24 24"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M7 8v8M10 8v8M14 8v8M17 8v8"/></svg>Fotografa il codice a barre</button>
@@ -53,17 +54,17 @@
 
 <!-- ============ DISPENSA ============ -->
 <section id="v-dispensa" class="view" aria-label="Dispensa" hidden>
-  <div class="cover"><div class="w">
+  <div class="w"><div class="head">
     <h1>Dispensa</h1>
-    <form id="addform" class="qrow" autocomplete="off">
-      <input id="addq" type="text" enterkeyhint="done" placeholder="Ceci, tofu, spinaci…" aria-label="Aggiungi prodotti, separati da virgola">
-      <button class="btn pri" type="submit">Aggiungi</button>
-    </form>
     <p class="sub" id="pcount"></p>
+    <form id="addform" class="field" autocomplete="off">
+      <input id="addq" type="text" enterkeyhint="done" placeholder="Aggiungi ceci, tofu, spinaci…" aria-label="Aggiungi prodotti, separati da virgola">
+      <button class="go" type="submit" aria-label="Aggiungi"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    </form>
   </div></div>
   <div class="w">
     <button class="cook" type="button" id="b-cook" hidden><span id="cooktxt"></span><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-    <div id="suggbox"><h2 class="sec">Aggiungi al volo</h2><div id="sugg" class="sugg"></div></div>
+    <div id="suggbox"><h2 class="sec">Aggiungi al volo</h2><div id="sugg" class="sugg scroll"></div></div>
 
     <details class="fold" id="imp">
       <summary><svg class="i" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><span>Importa lo scontrino Lidl</span></summary>
@@ -98,13 +99,14 @@
 
 <!-- ============ RICETTE ============ -->
 <section id="v-ricette" class="view" aria-label="Ricette" hidden>
-  <div class="cover"><div class="w">
+  <div class="w"><div class="head">
     <h1>Ricette</h1>
+    <p class="sub">Ordinate in base a cosa hai in dispensa.</p>
     <div class="seg two" id="f-meal" role="group" aria-label="Pasto"><button type="button" data-v="p">Pranzo</button><button type="button" data-v="c">Cena</button></div>
   </div></div>
   <div class="w">
     <h2 class="sec">Calorie a porzione</h2>
-    <div class="seg" id="f-kp" role="group" aria-label="Calorie a porzione"></div>
+    <div class="seg scroll" id="f-kp" role="group" aria-label="Calorie a porzione"></div>
     <details class="fold" id="f-more">
       <summary><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Altri filtri<small id="f-sum"></small></span></summary>
       <span class="lab">Ingredienti che mancano</span>
