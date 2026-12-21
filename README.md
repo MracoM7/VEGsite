@@ -46,7 +46,6 @@ Poi apri <http://localhost:8000>.
 | `css/style.css` | stili, tema chiaro e scuro |
 | `js/data.js` | ingredienti con valori nutrizionali, ricette |
 | `js/app.js` | logica dell'app |
-| `CLAUDE.md` | convenzioni del progetto e istruzioni per Claude Code |
 
 ## Crediti
 

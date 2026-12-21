@@ -1,6 +1,3 @@
-# Impostazioni locali di Claude Code
-.claude/settings.local.json
-
 # File di sistema
 .DS_Store
 Thumbs.db
