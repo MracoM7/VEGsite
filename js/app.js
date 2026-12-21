@@ -313,6 +313,10 @@ function showPending(msg){
   reveal();
 }
 const label=r=>r.src==='locale'&&r.v==='si'?'Sembra vegano':VLAB[r.v]||VLAB.nd;
+/* icone dei pulsanti: il cestino rimuove, il meno toglie una confezione */
+const IC={meno:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>',
+  cestino:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>',
+  carrello:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11h10l2.2-8H6.3M9.5 19.5h.01M16.5 19.5h.01"/></svg>'};
 const row=(r,attr)=>`<button type="button" ${attr}><span class="mini ${esc(r.v)}" aria-hidden="true">${VMIN[r.v]||'–'}</span><span class="nm"><b>${esc(r.name)}</b><small>${esc([label(r),r.brand].filter(Boolean).join(' · '))}</small></span></button>`;
 const SCHEDA=e=>`<a class="lnk" href="https://world.openfoodfacts.org/product/${esc(e)}" target="_blank" rel="noopener">Scheda su Open Food Facts</a>`;
 let cur=null,opt={},found=null;
@@ -450,15 +454,17 @@ function renderHistory(){
   const n=norm($('#hq').value.trim());
   const all=[...S.checks.values()].sort((a,b)=>b.t-a.t);
   const list=all.filter(c=>!n||norm(c.name+' '+c.brand+' '+c.ean).includes(n)).slice(0,100);
-  $('#hcount').textContent=all.length?`${all.length} prodott${all.length===1?'o':'i'}`:'';
+  $('#hcount').textContent=all.length?`${all.length} prodott${all.length===1?'o':'i'} controllat${all.length===1?'o':'i'}`:'';
   $('#ex').hidden=!!all.length;$('#hq').hidden=all.length<6&&!n;
-  $('#hlist').innerHTML=list.length?list.map(c=>`<li>${row(c,`data-id="${esc(c.id)}"`)}<button class="x" type="button" data-del="${esc(c.id)}" aria-label="Elimina ${esc(c.name)}">×</button></li>`).join('')
-    :`<li class="empty">${all.length?'Nessun risultato.':'Qui troverai i prodotti che controlli.'}</li>`;
+  $('#hlist').innerHTML=list.length?list.map(c=>`<li>${row(c,`data-id="${esc(c.id)}"`)}<button class="x" type="button" data-del="${esc(c.id)}" aria-label="Rimuovi ${esc(c.name)} dalla cronologia">${IC.cestino}</button></li>`).join('')
+    :`<li class="empty">${all.length?'Nessun risultato.':'Qui trovi i prodotti che controlli, per ritrovarli subito.<div class="acts"><button class="btn" type="button" data-vai>Controlla un prodotto</button></div>'}</li>`;
 }
 $('#hq').addEventListener('input',renderHistory);
 $('#hlist').addEventListener('click',e=>{
   const d=e.target.closest('[data-del]');if(d){const it=S.checks.get(d.dataset.del);store.del('checks',d.dataset.del);if(it)toast([it.name,'Prodotto rimosso dalla cronologia'],'Annulla',()=>store.put('checks',it));return}
-  const b=e.target.closest('[data-id]');if(b){const it=S.checks.get(b.dataset.id);if(it)showResult({...it,fromHist:true})}
+  if(e.target.closest('[data-vai]')){nav('controlla',true);dopoGo=()=>$('#q').focus();return}
+  /* il verdetto si apre in Controlla; il tasto indietro riporta qui */
+  const b=e.target.closest('[data-id]');if(b){const it=S.checks.get(b.dataset.id);if(it){nav('controlla',true);dopoGo=()=>showResult({...it,fromHist:true})}}
 });
 
 /* ---------- DISPENSA ---------- */
@@ -489,7 +495,7 @@ function renderSugg(){
 /* due viste: "In casa" e "Da comprare". La barra in basso è l'unico punto da cui si aggiunge */
 let vista='casa',filtroNs='',cercaP=null; /* filtroNs: lettera oppure '-' = senza punteggio; cercaP: null = ricerca chiusa */
 function mostra(v){
-  vista=v;$('#d-casa').hidden=v!=='casa';$('#d-spesa').hidden=v!=='spesa';
+  vista=v;if(v==='casa')setTimeout(suggerisciGesti,700);$('#d-casa').hidden=v!=='casa';$('#d-spesa').hidden=v!=='spesa';
   for(const b of $$('#dvista button'))b.setAttribute('aria-pressed',b.dataset.d===v);
   barra();
 }
@@ -502,12 +508,14 @@ $('#dvista').addEventListener('click',e=>{const b=e.target.closest('[data-d]');i
 const VIE={scrivi:()=>apriScrivi(),codice:()=>scan.open('casa'),scontrino:()=>$('#imp').showModal()};
 $('#v-dispensa').addEventListener('click',e=>{const b=e.target.closest('[data-via]');if(b)VIE[b.dataset.via]()});
 const VUOTA=[['scrivi','Scrivi','Anche più cose insieme, separate da virgola'],['codice','Scansiona il codice','Nome e valori nutrizionali si compilano da soli'],['scontrino','Carica uno scontrino','Tutta la spesa in una volta, da foto o PDF']];
+/* sotto ogni riga ci sono le due azioni dei gesti; il pulsante a destra è un cestino se resta una sola confezione, altrimenti toglie una confezione */
 function riga(it){
   const p=punteggio(it),nu=valoriDi(it),sotto=[it.v==='no'?'<b class="bad">non vegano</b>':it.v==='forse'?'<b class="meh">da verificare</b>':'',nu?esc(kcal(nu)):''].filter(Boolean).join(' · '),stato=sotto?`<small>${sotto}</small>`:'';
-  return `<li class="it"><button class="nome" type="button" data-e="${esc(it.id)}" aria-label="${esc(it.n)}${it.q>1?`, ${it.q} confezioni`:''}${p?`, Nutri-Score ${p.da==='s'?'stimato ':''}${p.g.toUpperCase()}`:''}${nu?`, ${esc(kcal(nu))}`:''}. Apri"><span class="nt"><span class="nn">${esc(it.n)}</span>${it.q>1?` <em>×${it.q}</em>`:''}${stato}</span>${p?bollo(p):''}</button><button class="x" type="button" data-p="${esc(it.id)}" aria-label="${esc(it.n)}: ${it.q>1?'togli una confezione':'togli'}">−</button></li>`;
+  return `<li class="it" data-id="${esc(it.id)}"><div class="dietro" aria-hidden="true"><span class="az fine">${IC.cestino}<span>Finito, da ricomprare</span></span><span class="az spesa"><span>Metti in lista</span>${IC.carrello}</span></div><div class="fg"><button class="nome" type="button" data-e="${esc(it.id)}" aria-label="${esc(it.n)}${it.q>1?`, ${it.q} confezioni`:''}${p?`, Nutri-Score ${p.da==='s'?'stimato ':''}${p.g.toUpperCase()}`:''}${nu?`, ${esc(kcal(nu))}`:''}. Apri"><span class="nt"><span class="nn">${esc(it.n)}</span>${it.q>1?` <em>×${it.q}</em>`:''}${stato}</span>${p?bollo(p):''}</button><button class="x" type="button" data-p="${esc(it.id)}" aria-label="${it.q>1?`${esc(it.n)}: una confezione in meno`:`Rimuovi ${esc(it.n)} dalla dispensa`}">${it.q>1?IC.meno:IC.cestino}</button></div></li>`;
 }
 function renderPantry(){
-  const items=[...S.pantry.values()],conta={};
+  if(chiusure){ridisegna=true;return} /* una riga si sta chiudendo: si ridisegna quando ha finito */
+  const items=[...S.pantry.values()],conta={};$('#gesti').hidden=!items.length||!!LS.get('dv:gesti');
   $('#pcount').textContent=items.length||'';$('#ptools').hidden=!items.length;barra();
   const mancano=senzaValori().length;$('#b-valori').hidden=!mancano;$('#valtxt').textContent=mancano===1?'Mancano a 1 prodotto':`Mancano a ${mancano} prodotti`;
   for(const it of items){const g=punteggio(it)?.g||'-';conta[g]=(conta[g]||0)+1}
@@ -535,15 +543,86 @@ function finisci(it,tutto){
   if(it.q>1&&!tutto){store.put('pantry',{...it,q:it.q-1});toast([it.n,it.q===2?'Resta 1 confezione':`Restano ${it.q-1} confezioni`],'Annulla',()=>store.put('pantry',it));return}
   store.del('pantry',it.id);toast([it.n,'Prodotto rimosso dalla dispensa'],'Annulla',()=>store.put('pantry',it),'Metti in lista',()=>ricompra(it));
 }
+const perSpesa=it=>({n:it.n,k:it.k,p:{v:it.v,c:it.c,...(it.ns?{ns:it.ns}:{}),...(it.nu?{nu:it.nu}:{}),...(it.l?{l:it.l}:{})}});
 function ricompra(it){
-  const l=mettiSpesa([{n:it.n,k:it.k,p:{v:it.v,c:it.c,...(it.ns?{ns:it.ns}:{}),...(it.nu?{nu:it.nu}:{}),...(it.l?{l:it.l}:{})}}]);
+  const l=mettiSpesa([perSpesa(it)]);
   toast([it.n,l.length?'Prodotto aggiunto alla lista della spesa':'Prodotto già nella lista della spesa'],'Vedi',()=>mostra('spesa'));
 }
+/* finito, da ricomprare: esce dalla dispensa ed entra nella lista della spesa. Un solo Annulla rimette tutto com'era */
+function finitoDaRicomprare(it){
+  store.del('pantry',it.id);const l=mettiSpesa([perSpesa(it)]);
+  toast([it.n,l.length?'Prodotto rimosso e aggiunto alla lista della spesa':'Prodotto rimosso, era già nella lista della spesa'],'Annulla',()=>{store.del('spesa',...l.map(x=>x.id));store.put('pantry',it)},'Vedi',()=>mostra('spesa'));
+}
+/* in lista senza toglierlo: magari sta per finire */
+function inLista(it){
+  const l=mettiSpesa([perSpesa(it)]),vedi=['Vedi',()=>mostra('spesa')];
+  if(l.length)toast([it.n,'Prodotto aggiunto alla lista della spesa'],'Annulla',()=>store.del('spesa',...l.map(x=>x.id)),...vedi);
+  else toast([it.n,'Prodotto già nella lista della spesa'],...vedi);
+}
+/* una riga che esce si chiude piano; se era l'ultima della sua categoria, si chiude anche il titolo */
+let chiusure=0,ridisegna=false;
+function chiudiRiga(li,poi){
+  if(!li?.isConnected||calm()){poi();return}
+  const ul=li.parentElement,els=ul.children.length===1?[ul,ul.previousElementSibling].filter(Boolean):[li];chiusure++;
+  const a=els.map(el=>{const s=getComputedStyle(el);el.style.overflow='hidden';el.style.minHeight='0';return el.animate([{height:el.offsetHeight+'px',marginTop:s.marginTop,marginBottom:s.marginBottom,opacity:1},{height:'0px',marginTop:'0px',marginBottom:'0px',opacity:0}],{duration:220,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'})});
+  a[0].finished.catch(()=>{}).then(()=>{chiusure--;poi();if(!chiusure&&ridisegna){ridisegna=false;renderPantry()}});
+}
 $('#plist').addEventListener('click',e=>{
+  if(e.timeStamp-sw.fine<450){e.preventDefault();return} /* il dito ha appena fatto scorrere una riga: non è un tocco */
   if(e.target.closest('[data-crea]')){apriScrivi(cercaP);return}
   const m=e.target.closest('[data-e]');if(m){modificaDispensa(S.pantry.get(m.dataset.e));return}
-  const it=S.pantry.get(e.target.closest('[data-p]')?.dataset.p);if(it)finisci(it);
+  const b=e.target.closest('[data-p]'),it=S.pantry.get(b?.dataset.p);if(!it)return;
+  if(it.q>1)finisci(it);else chiudiRiga(b.closest('.it'),()=>finisci(it));
 });
+
+/* ---------- Gesti sulle righe della dispensa ----------
+   Verso destra: finito, da ricomprare. Verso sinistra: metti in lista. In verticale la pagina scorre come sempre (touch-action: pan-y).
+   Basta superare la soglia, oppure lanciare la riga con un colpo veloce */
+const sw={li:null,fine:-1e9,peek:null};
+const soglia=li=>Math.min(140,li.offsetWidth*.38);
+function scivola(fg,x,poi){
+  const da=getComputedStyle(fg).transform;fg.style.transform=x?`translateX(${x}px)`:'';
+  if(calm()||da==='none'&&!x){poi?.();return}
+  fg.animate([{transform:da},{transform:x?`translateX(${x}px)`:'translateX(0)'}],x?{duration:190,easing:'cubic-bezier(.4,0,1,1)'}:{duration:340,easing:'cubic-bezier(.2,1.1,.3,1.1)'}).finished.then(()=>poi?.(),()=>{});
+}
+$('#plist').addEventListener('pointerdown',e=>{
+  const li=e.target.closest('.it');if(sw.li||!li||!e.isPrimary||e.button>0||chiusure)return;
+  sw.peek?.cancel();Object.assign(sw,{li,fg:li.querySelector('.fg'),id:e.pointerId,x:e.clientX,y:e.clientY,d:0,v:0,t:e.timeStamp,via:false,pronto:false});
+});
+$('#plist').addEventListener('pointermove',e=>{
+  if(!sw.li||e.pointerId!==sw.id)return;
+  if(!sw.via){
+    const dx=e.clientX-sw.x,dy=e.clientY-sw.y;
+    if(Math.abs(dy)>8&&Math.abs(dy)>=Math.abs(dx)){sw.li=null;return}
+    if(Math.abs(dx)<10)return;
+    sw.via=true;sw.x+=Math.sign(dx)*10;sw.li.classList.add('tira');try{sw.li.setPointerCapture(e.pointerId)}catch{}
+  }
+  const {li,fg}=sw,w=li.offsetWidth,d=Math.max(-w,Math.min(w,e.clientX-sw.x)),dt=Math.max(8,e.timeStamp-sw.t);
+  sw.v=.7*(d-sw.d)/dt+.3*sw.v;sw.d=d;sw.t=e.timeStamp;
+  const p=Math.min(1,Math.abs(d)/soglia(li)),pronto=p>=1;
+  li.classList.toggle('dx',d>0);li.classList.toggle('sx',d<0);li.style.setProperty('--p',p.toFixed(3));
+  if(pronto!==sw.pronto){sw.pronto=pronto;li.classList.toggle('pronto',pronto);if(pronto)try{navigator.vibrate?.(8)}catch{}}
+  fg.style.transform=`translateX(${d}px)`;
+});
+function lascia(e){
+  if(!sw.li||e.pointerId!==sw.id)return;
+  const {li,fg,d,v,via,pronto}=sw;sw.li=null;if(!via)return;
+  sw.fine=e.timeStamp;li.classList.remove('tira');
+  const it=S.pantry.get(li.dataset.id),lancio=Math.abs(v)>.6&&Math.abs(d)>40&&Math.sign(v)===Math.sign(d);
+  if(e.type!=='pointerup'||!it||!(pronto||lancio)){scivola(fg,0,()=>{li.classList.remove('dx','sx','pronto');li.style.removeProperty('--p')});return}
+  LS.set('dv:gesti',1);$('#gesti').hidden=true;li.classList.add('pronto');li.style.setProperty('--p',1);
+  if(d>0)scivola(fg,li.offsetWidth,()=>chiudiRiga(li,()=>finitoDaRicomprare(it)));
+  else{inLista(it);scivola(fg,0,()=>li.classList.remove('sx','pronto'))}
+}
+$('#plist').addEventListener('pointerup',lascia);$('#plist').addEventListener('pointercancel',lascia);
+/* finché non li usi, la prima riga mostra da sola i due gesti, una volta per visita */
+let suggerito=false;
+function suggerisciGesti(){
+  const li=$('#plist .it');if(suggerito||!li||sw.li||LS.get('dv:gesti')||calm()||tab!=='dispensa'||vista!=='casa')return;
+  suggerito=true;const fg=li.querySelector('.fg'),k=x=>[{transform:'translateX(0)'},{transform:`translateX(${x}px)`,offset:.3},{transform:`translateX(${x}px)`,offset:.6},{transform:'translateX(0)'}];
+  const giro=(c,x)=>{li.classList.remove('dx','sx');li.classList.add(c);li.style.setProperty('--p','.7');sw.peek=fg.animate(k(x),{duration:1100,easing:'cubic-bezier(.4,0,.2,1)'});return sw.peek.finished};
+  giro('sx',-84).then(()=>giro('dx',84)).catch(()=>{}).finally(()=>{li.classList.remove('dx','sx');li.style.removeProperty('--p');sw.peek=null});
+}
 
 /* finestra per scrivere: resta aperta, così si aggiungono più cose di fila */
 let fatti=[]; /* aggiunti da quando è aperta: {tipo, id, prima} per poterli togliere */
@@ -585,7 +664,7 @@ async function aggiungiEAN(ean){
     toast('Ricerca del prodotto…');const p=await offProduct(ean);
     if(p){r=fromOFF(p,ean);saveCheck(r)}else if(!r)nota=p===undefined?guasto()+' Intanto puoi scrivere tu il nome.':'Questo codice non è su Open Food Facts: scrivi tu il nome.';
   }
-  $('#toast').hidden=true;if(tab!=='dispensa')return;
+  toastVia();if(tab!=='dispensa')return;
   if(r&&r.v!=='si')nota=(r.v==='no'?'Attenzione, non è vegano. ':'')+(r.reasons?.[0]||'');
   apriModifica(r?{n:r.name,v:r.v==='nd'?null:r.v,c:catFor(matchKey(r.name),r.name),ns:nsDi(r),nu:nuDi(r)}:{n:'',v:null,c:'Altro'},{titolo:'Aggiungi alla dispensa',nota,ok:'Aggiungi'},x=>{
     addItems([{...x,l:''}]);mostra('casa');toast([x.n,'Prodotto aggiunto alla dispensa'],'Scansiona un altro',()=>scan.open('casa'));
@@ -628,7 +707,7 @@ $('#b-valori').addEventListener('click',async()=>{
 function renderSpesa(){
   const l=[...S.spesa.values()].sort((a,b)=>a.t-b.t);
   $('#spesa').hidden=!l.length;$('#svuoto').hidden=!!l.length;$('#scount').textContent=l.length||'';
-  $('#slist').innerHTML=l.map(x=>`<li><label><input type="checkbox" data-s="${esc(x.id)}"><span class="nt">${esc(x.n)}</span></label><button class="x" type="button" data-sx="${esc(x.id)}" aria-label="Rimuovi ${esc(x.n)} dalla lista">×</button></li>`).join('');
+  $('#slist').innerHTML=l.map(x=>`<li><label><input type="checkbox" data-s="${esc(x.id)}"><span class="nt">${esc(x.n)}</span></label><button class="x" type="button" data-sx="${esc(x.id)}" aria-label="Rimuovi ${esc(x.n)} dalla lista">${IC.cestino}</button></li>`).join('');
 }
 /* id = chiave INGR quando è l'alimento di base (così non ci sono doppioni), altrimenti il nome */
 function mettiSpesa(l){
@@ -799,7 +878,8 @@ const ed={el:$('#edit'),v:null,neg:'',sim:[],salva:null,giro:0};
 function edQ(){$('#edq').textContent=ed.q;$('#b-qm').disabled=ed.q<2}
 for(const [id,d] of [['b-qm',-1],['b-qp',1]])$('#'+id).addEventListener('click',()=>{ed.q=Math.min(99,Math.max(1,ed.q+d));edQ()});
 $('#b-finito').addEventListener('click',()=>{const it=ed.casa;ed.el.close();finisci(it,true)});
-$('#b-ricompra').addEventListener('click',()=>{const it=ed.casa;ed.el.close();store.del('pantry',it.id);ricompra(it)});
+$('#b-ricompra').addEventListener('click',()=>{const it=ed.casa;ed.el.close();finitoDaRicomprare(it)});
+$('#b-inlista').addEventListener('click',()=>{const it=ed.casa;ed.el.close();inLista(it)});
 function edV(v){ed.v=v;for(const b of $$('#edv button'))b.setAttribute('aria-pressed',b.dataset.v===v)}
 /* lettera scelta; senza, resta la stima per gli alimenti semplici */
 function edNs(ns){
@@ -989,7 +1069,8 @@ for(const id of ['#f-rfoto','#f-rpdf'])$(id).addEventListener('change',e=>{const
 $('#b-rfix').addEventListener('click',()=>{giroR++;correggendo=true;$('#rtxtbox').hidden=false;$('#rrev').hidden=true;rStat('Correggi le righe sbagliate, poi tocca "Leggi lo scontrino".');$('#rtxt').focus()});
 
 /* ---------- Schede, avvisi, avvio ---------- */
-const VIEWS=['controlla','dispensa'];
+const VIEWS=['cronologia','controlla','dispensa'];
+let dopoGo=null; /* cosa fare appena la scheda è cambiata */
 const pos={};let tab=null;
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 function go(t){
@@ -998,6 +1079,8 @@ function go(t){
   if(tab)pos[tab]=scrollY;tab=t;document.body.dataset.scheda=t;scan.close();
   for(const v of VIEWS){$('#v-'+v).hidden=v!==t;$(`[data-tab=${v}]`).setAttribute('aria-current',v===t?'page':'false')}
   window.scrollTo(0,pos[t]||0);
+  if(t==='dispensa')setTimeout(suggerisciGesti,700);
+  if(dopoGo){const f=dopoGo;dopoGo=null;f()}
 }
 /* passa dall'indirizzo, così il tasto indietro torna alla scheda precedente; top = ricomincia dall'alto */
 function nav(t,top){
@@ -1006,13 +1089,44 @@ function nav(t,top){
 }
 $$('.tabs button').forEach(b=>b.addEventListener('click',()=>nav(b.dataset.tab)));
 addEventListener('hashchange',()=>go(location.hash.slice(1)));
-let tt;
+let tt;const te=$('#toast'),td={id:null,a:null,fine:-1e9};
+/* l'avviso esce verso dove l'ha spinto il dito; da solo scende e svanisce */
+function toastVia(dx=0,dy=0){
+  clearTimeout(tt);if(te.hidden)return;
+  const chiudi=()=>{te.hidden=true;te.style.translate=te.style.opacity=''};
+  if(calm()){chiudi();return}
+  const a=te.animate([{translate:`${dx}px ${dy}px`,opacity:+getComputedStyle(te).opacity},{translate:dx?`${Math.sign(dx)*(te.offsetWidth+60)}px 0`:`0 ${Math.max(0,dy)+28}px`,opacity:0}],{duration:dx||dy?170:220,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'});
+  td.a=a;a.onfinish=()=>{if(td.a!==a)return;td.a=null;chiudi();a.cancel()};
+}
 /* msg = frase, oppure [nome, frase]: il nome va in grassetto. La frase parla del "prodotto", perché genere e numero del nome non si conoscono */
 function toast(msg,btn,fn,btn2,fn2){
-  const el=$('#toast'),[nome,frase]=Array.isArray(msg)?msg:['',msg];$('#toastmsg').innerHTML=(nome?`<b>${esc(nome)}</b> `:'')+esc(frase);
-  for(const [id,t,f] of [['#toastbtn',btn,fn],['#toastbtn2',btn2,fn2]]){const b=$(id);b.hidden=!t;if(t){b.textContent=t;b.onclick=()=>{el.hidden=true;f()}}}
-  el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,btn?6000:3200);
+  const [nome,frase]=Array.isArray(msg)?msg:['',msg];td.a?.cancel();td.a=null;te.style.translate=te.style.opacity='';
+  $('#toastmsg').innerHTML=(nome?`<b>${esc(nome)}</b> `:'')+esc(frase);
+  for(const [id,t,f] of [['#toastbtn',btn,fn],['#toastbtn2',btn2,fn2]]){const b=$(id);b.hidden=!t;if(t){b.textContent=t;b.onclick=()=>{toastVia();f()}}}
+  te.hidden=false;if(!calm())te.animate([{opacity:0,translate:'0 14px',scale:.96},{opacity:1,translate:'0 0',scale:1}],{duration:260,easing:'cubic-bezier(.2,1,.3,1.15)'});
+  clearTimeout(tt);te.dataset.durata=btn?6000:3200;tt=setTimeout(toastVia,+te.dataset.durata);
 }
+/* col dito: di lato o in giù lo manda via; un movimento piccolo lo rimette a posto e il tempo riparte */
+te.addEventListener('pointerdown',e=>{if(e.isPrimary&&!td.a)Object.assign(td,{id:e.pointerId,x:e.clientX,y:e.clientY,via:false,dx:0,dy:0,v:0,t:e.timeStamp})});
+te.addEventListener('pointermove',e=>{
+  if(e.pointerId!==td.id)return;let dx=e.clientX-td.x,dy=e.clientY-td.y;
+  if(!td.via){if(Math.hypot(dx,dy)<8)return;td.via=true;td.asse=Math.abs(dx)>Math.abs(dy)?'x':'y';clearTimeout(tt);try{te.setPointerCapture(e.pointerId)}catch{}}
+  const dt=Math.max(8,e.timeStamp-td.t);td.t=e.timeStamp;
+  if(td.asse==='x'){td.v=.7*(dx-td.dx)/dt+.3*td.v;td.dx=dx;te.style.translate=`${dx}px 0`;te.style.opacity=Math.max(.15,1-Math.abs(dx)/(te.offsetWidth*1.1))}
+  else{dy=dy>0?dy:dy/4;td.v=.7*(dy-td.dy)/dt+.3*td.v;td.dy=dy;te.style.translate=`0 ${dy}px`;te.style.opacity=Math.max(.15,1-Math.max(0,dy)/90)}
+});
+function molla(e){
+  if(e.pointerId!==td.id)return;td.id=null;if(!td.via)return;td.fine=e.timeStamp;
+  const {dx,dy,v,asse}=td;
+  if(asse==='x'&&(Math.abs(dx)>te.offsetWidth*.3||(Math.abs(v)>.5&&Math.sign(v)===Math.sign(dx)))){toastVia(dx,0);return}
+  if(asse==='y'&&(dy>26||v>.4)){toastVia(0,dy);return}
+  const da={translate:te.style.translate,opacity:te.style.opacity||1};te.style.translate=te.style.opacity='';
+  if(!calm())te.animate([da,{translate:'0 0',opacity:1}],{duration:300,easing:'cubic-bezier(.2,1.1,.3,1.1)'});
+  tt=setTimeout(toastVia,3000);
+}
+te.addEventListener('pointerup',molla);te.addEventListener('pointercancel',molla);
+te.addEventListener('click',e=>{if(e.timeStamp-td.fine<450){e.stopPropagation();e.preventDefault()}},true);
+
 /* tema: scuro se non si sceglie altro */
 const isLight=()=>document.documentElement.dataset.theme==='light';
 function themeUI(){$('#b-theme').setAttribute('aria-label',isLight()?'Passa al tema scuro':'Passa al tema chiaro');$('meta[name=theme-color]')?.setAttribute('content',getComputedStyle(document.body).backgroundColor)}

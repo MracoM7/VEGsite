@@ -32,7 +32,9 @@ I verdetti possibili:
 | **Non vegano** | contiene almeno un ingrediente di origine animale |
 | **Senza verdetto** | il prodotto non si trova o mancano i suoi ingredienti |
 
-I prodotti già controllati restano nella cronologia, così li ritrovi subito.
+### Cronologia
+
+Qui trovi i prodotti che hai già controllato, dal più recente. Toccane uno per rivedere il verdetto. Se sono tanti, puoi cercarli per nome.
 
 ### Dispensa
 
@@ -47,7 +49,14 @@ Per aggiungere prodotti usa la barra in basso:
 - **Codice**: inquadra il codice a barre;
 - **Scontrino**: fotografa quello di carta, carica un PDF o un'immagine (JPEG, PNG, WebP), oppure incolla il testo. Va bene di qualsiasi supermercato.
 
-Tocca un prodotto per vedere i valori nutrizionali, modificarlo, cambiare il numero di confezioni o segnarlo come finito. Il tasto − toglie una confezione.
+Tocca un prodotto per vedere i valori nutrizionali, modificarlo, cambiare il numero di confezioni o segnarlo come finito. Il cestino lo rimuove; se hai più confezioni, il tasto − ne toglie una.
+
+Puoi anche scorrere un prodotto col dito:
+
+- **verso destra**: è finito, quindi esce dalla dispensa ed entra nella lista della spesa;
+- **verso sinistra**: va nella lista della spesa e resta in dispensa.
+
+Ogni avviso ha "Annulla" quando serve. Per chiuderlo prima, fallo scorrere di lato o verso il basso.
 
 #### Calorie e valori nutrizionali
 
