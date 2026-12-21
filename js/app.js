@@ -913,6 +913,7 @@ function apriModifica(x,{neg='',sim=null,orig='',titolo='Modifica prodotto',nota
   $('#edmod').open=!casa;$('#edmod').classList.toggle('fisso',!casa);$('#edform').insertBefore($('#edmod'),$(casa?'#edpiede':'#ednubox'));
   Object.assign(ed,{neg,salva});ed.giro++;$('#edn').value=x.n;edV(x.v);ed.nome=parole(x.n);ed.nsMio=ed.nuMio=false;edNs(LETTERA.test(x.ns?.g)?x.ns:null);edNu(valide(x.nu?.v)?x.nu:null);$('#edc').value=CATS.includes(x.c)?x.c:'Altro';
   $('#edo').textContent=nota||(orig?`Sullo scontrino: ${orig}`:'');$('#edo').hidden=!$('#edo').textContent;edSim(sim);ed.el.showModal();ed.el.scrollTop=0;
+  if(!calm())ed.el.animate([{transform:'translateY(100%)'},{transform:'translateY(0)'}],{duration:340,easing:'cubic-bezier(.2,.9,.3,1)'});
 }
 $('#edns').innerHTML=[...'abcde'].map(l=>`<button type="button" data-l="${l}" aria-label="${l.toUpperCase()}">${bollo({g:l})}</button>`).join('');
 $('#edc').innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join('');
@@ -940,6 +941,36 @@ $('#edform').addEventListener('submit',e=>{
 });
 $('#b-edx').addEventListener('click',()=>ed.el.close());
 ed.el.addEventListener('click',e=>{if(e.target===ed.el)ed.el.close()});
+/* ---------- Finestra dal basso: si chiude trascinandola giù, come nelle app ----------
+   Solo col dito e solo se il contenuto è già in cima: altrimenti il dito fa scorrere il contenuto.
+   Chiudere così vale come "Annulla". Nei campi di testo il dito serve a scrivere: lì non si trascina */
+function trascinaGiu(dlg){
+  let g=null,fine=-1e9;
+  dlg.addEventListener('touchstart',e=>{
+    const t=e.touches[0];g=e.touches.length===1&&!e.target.closest('input,textarea,select')?{x:t.clientX,y:t.clientY,cima:dlg.scrollTop<=0,mio:null,d:0,v:0,t:e.timeStamp}:null;
+  },{passive:true});
+  dlg.addEventListener('touchmove',e=>{
+    if(!g)return;const t=e.touches[0],dx=t.clientX-g.x,dy=t.clientY-g.y;
+    if(g.mio===null){if(Math.hypot(dx,dy)<6)return;g.mio=g.cima&&dy>Math.abs(dx);if(g.mio)for(const a of dlg.getAnimations())a.cancel()}
+    if(!g.mio)return;if(e.cancelable)e.preventDefault();
+    const d=dy>0?dy:dy/4,dt=Math.max(8,e.timeStamp-g.t);g.v=.7*(d-g.d)/dt+.3*g.v;g.d=d;g.t=e.timeStamp;
+    dlg.style.transform=`translateY(${d}px)`;dlg.style.setProperty('--b',Math.max(0,1-d/dlg.offsetHeight).toFixed(3));
+  },{passive:false});
+  const lascia=e=>{
+    if(!g?.mio){g=null;return}
+    const {d}=g,h=dlg.offsetHeight,v=e.timeStamp-g.t>120?0:g.v;g=null;fine=e.timeStamp; /* fermo prima di lasciare: non è un colpo */
+    const pulisci=()=>{dlg.style.transform='';dlg.style.removeProperty('--b')};
+    if(d>Math.min(120,h*.25)||(v>.5&&d>30)){
+      if(calm()){dlg.close();pulisci();return}
+      const a=dlg.animate([{transform:`translateY(${d}px)`},{transform:`translateY(${h}px)`}],{duration:Math.max(120,Math.min(260,(h-d)/Math.max(v,1.2))),easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'});
+      dlg.style.setProperty('--b',0);a.finished.then(()=>{dlg.close();pulisci();a.cancel()},()=>{});
+    }else{pulisci();if(!calm())dlg.animate([{transform:`translateY(${d}px)`},{transform:'translateY(0)'}],{duration:340,easing:'cubic-bezier(.2,1.1,.3,1.1)'})}
+  };
+  dlg.addEventListener('touchend',lascia);dlg.addEventListener('touchcancel',lascia);
+  /* il dito che ha trascinato non deve anche premere un pulsante o il fondo */
+  dlg.addEventListener('click',e=>{if(e.timeStamp-fine<400){e.stopPropagation();e.preventDefault()}},true);
+}
+trascinaGiu(ed.el);
 ed.el.addEventListener('close',()=>{ed.giro++});
 addEventListener('hashchange',()=>{for(const d of [ed.el,$('#agg'),$('#imp')])if(d.open)d.close()});
 function modificaDispensa(it){

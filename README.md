@@ -8,7 +8,7 @@ Un sito gratuito, in italiano, per chi mangia vegano. Ti dice se un prodotto è 
 
 Non devi registrarti né installare niente. Per averlo sempre a portata di mano, aprilo dal telefono e scegli "Aggiungi a schermata Home" dal menu del browser.
 
-![Tre schermate di VEGsite: il verdetto su un prodotto, la dispensa e i valori nutrizionali](docs/schermate.png)
+![Tre schermate di VEGsite: la scheda di un prodotto con verdetto e ingredienti, la dispensa e i valori nutrizionali](docs/schermate.png)
 
 ## Come funziona
 
@@ -49,7 +49,7 @@ Per aggiungere prodotti usa la barra in basso:
 - **Codice**: inquadra il codice a barre;
 - **Scontrino**: fotografa quello di carta, carica un PDF o un'immagine (JPEG, PNG, WebP), oppure incolla il testo. Va bene di qualsiasi supermercato.
 
-Tocca un prodotto per vedere i valori nutrizionali, modificarlo, cambiare il numero di confezioni o segnarlo come finito. Il cestino lo rimuove; se hai più confezioni, il tasto − ne toglie una.
+Tocca un prodotto per vedere i valori nutrizionali, modificarlo, cambiare il numero di confezioni o segnarlo come finito. Per chiudere la scheda, trascinala verso il basso. Il cestino lo rimuove; se hai più confezioni, il tasto − ne toglie una.
 
 Puoi anche scorrere un prodotto col dito:
 
