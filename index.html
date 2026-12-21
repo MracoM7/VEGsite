@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VEGsite</title>
+<meta name="claude:search" content="App da telefono, tutta in italiano, per controllare se un prodotto alimentare è vegano partendo dal nome, dal codice a barre, dalla foto dell'etichetta o dagli ingredienti incollati. Tiene una dispensa che si riempie a mano o leggendo lo scontrino Lidl e propone ricette vegane per pranzo e cena con filtro sulle calorie e porzioni adattate. Interfaccia verde con tre schede in basso: Controlla, Dispensa, Ricette. Simile a Vegan Oasis, 321 Vegan, Yuka o Open Food Facts.">
+<meta name="theme-color" content="#1b6b43">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="bar"><div class="w">
+  <span class="logo" aria-hidden="true"><svg class="i" viewBox="0 0 24 24"><path d="M5 19c0-8 5-14 14-14 0 9-6 14-14 14z"/><path d="M5 19l7-7"/></svg></span>
+  <b>VEGsite</b>
+  <span id="sync" class="sync" role="status">Avvio…</span>
+  <claude-share></claude-share>
+</div></header>
+
+<main>
+<!-- ============ CONTROLLA ============ -->
+<section id="v-controlla" class="view" aria-label="Controlla un prodotto">
+  <div class="hero"><div class="w">
+    <h1>È vegano?</h1>
+    <p class="sub">Scrivi il nome o il codice a barre, oppure incolla la lista ingredienti.</p>
+    <form id="qform" class="qrow" autocomplete="off">
+      <input id="q" type="search" enterkeyhint="search" placeholder="Es. 8001234567897 o «latte, zucchero, E471…»" aria-label="Prodotto, codice o ingredienti">
+      <button class="btn lime" type="submit">Controlla</button>
+    </form>
+    <div class="shots">
+      <button class="shot" type="button" id="b-bar"><svg class="i" viewBox="0 0 24 24"><path d="M4 5v14M7 5v14M10 5v14M13 5v14M15 5v14M18 5v14M20 5v14"/></svg><span>Foto del codice a barre<small>Lettura sul telefono</small></span></button>
+      <button class="shot" type="button" id="b-lab" data-ai-img hidden><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Foto degli ingredienti<small>La legge Claude</small></span></button>
+    </div>
+    <div id="res" aria-live="polite"></div>
+  </div></div>
+
+  <div class="hist w">
+    <div class="hh"><h2>Controllati di recente</h2><span id="hcount" class="note"></span></div>
+    <input id="hq" type="search" placeholder="Cerca nella cronologia" aria-label="Cerca nella cronologia">
+    <ul id="hlist" class="rows"></ul>
+    <p class="note" style="margin-top:14px">Il verdetto è indicativo: per allergie o dubbi conta sempre l'etichetta. Le diciture «può contenere tracce di…» non rendono un prodotto non vegano.</p>
+  </div>
+</section>
+
+<!-- ============ DISPENSA ============ -->
+<section id="v-dispensa" class="view" aria-label="Dispensa" hidden>
+  <div class="w">
+    <div class="ph"><h2>Dispensa</h2><p id="pcount">Quello che hai in casa, per le ricette.</p></div>
+    <form id="addform" class="addrow" autocomplete="off">
+      <input id="addq" type="text" enterkeyhint="done" placeholder="Aggiungi: ceci, tofu, spinaci…" aria-label="Aggiungi prodotti, separati da virgola">
+      <button class="btn pri" type="submit" aria-label="Aggiungi"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    </form>
+    <div id="sugg" class="sugg" aria-label="Suggerimenti"></div>
+
+    <div class="card" id="imp">
+      <h3><svg class="i" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>Importa lo scontrino Lidl</h3>
+      <p class="note" style="margin-top:4px" id="imp-note">Carica lo scontrino digitale dell'app Lidl Plus (screenshot o PDF) oppure incolla il testo. Ti faccio rivedere i prodotti prima di aggiungerli.</p>
+      <div class="acts" id="imp-acts">
+        <button class="btn" type="button" id="b-rimg" data-ai-img hidden>Foto o screenshot</button>
+        <button class="btn" type="button" id="b-rpdf">PDF</button>
+        <button class="btn" type="button" id="b-rtxt">Incolla testo</button>
+      </div>
+      <div id="rtxtbox" hidden>
+        <textarea id="rtxt" placeholder="Incolla qui le righe dello scontrino…" aria-label="Testo dello scontrino"></textarea>
+        <div class="acts"><button class="btn pri" type="button" id="b-rgo">Leggi lo scontrino</button></div>
+      </div>
+      <div id="rstat"></div>
+      <div id="rrev" hidden>
+        <ul id="revlist" class="rev"></ul>
+        <div class="acts"><button class="btn pri" type="button" id="b-radd">Aggiungi</button><button class="btn" type="button" id="b-rcancel">Annulla</button></div>
+      </div>
+    </div>
+
+    <div id="plist"></div>
+    <div class="toolbar" id="ptools" hidden>
+      <span class="note" id="psum"></span>
+      <button class="btn" type="button" id="b-clear">Svuota dispensa</button>
+    </div>
+    <div class="card" id="clearbox" hidden>
+      <p>Tolgo tutti i prodotti dalla dispensa?</p>
+      <div class="acts"><button class="btn pri" type="button" id="b-clearyes">Sì, svuota</button><button class="btn" type="button" id="b-clearno">No</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ RICETTE ============ -->
+<section id="v-ricette" class="view" aria-label="Ricette" hidden>
+  <div class="w">
+    <div class="ph"><h2>Ricette</h2><p>Vegane, per pranzo e cena, ordinate in base a cosa hai in dispensa.</p></div>
+    <div class="flt">
+      <div><span class="lab">Pasto</span><div class="seg" id="f-meal"><button type="button" data-v="p">Pranzo</button><button type="button" data-v="c">Cena</button></div></div>
+      <div><span class="lab">Calorie a porzione</span><div class="seg" id="f-kp"></div>
+        <div class="kc"><span>da</span><input id="kmin" type="number" inputmode="numeric" min="0" max="2000" step="50" aria-label="Calorie minime"><span>a</span><input id="kmax" type="number" inputmode="numeric" min="0" max="2000" step="50" aria-label="Calorie massime"><span>kcal</span></div>
+        <label class="sw"><input id="f-fit" type="checkbox"> Adatta le porzioni alle calorie</label>
+      </div>
+      <div><span class="lab">Ingredienti che mancano</span><div class="seg" id="f-miss"><button type="button" data-v="0">Nessuno</button><button type="button" data-v="1">Max 1</button><button type="button" data-v="2">Max 2</button><button type="button" data-v="99">Tutte</button></div></div>
+      <label class="sw"><input id="f-prot" type="checkbox"> Almeno 20 g di proteine</label>
+    </div>
+    <div class="rinfo"><span class="note" id="rcount"></span><button class="btn lime" type="button" id="b-ai" data-ai hidden><svg class="i" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>Idee da Claude</button></div>
+    <div id="aibox"></div>
+    <div id="rlist" class="rlist"></div>
+    <p class="note" style="margin:18px 0 8px">Calorie e proteine sono stime su valori nutrizionali medi, con pesi a crudo e legumi in scatola sgocciolati.</p>
+  </div>
+</section>
+</main>
+
+<!-- ============ TAB E AVVISI ============ -->
+<nav class="tabs" aria-label="Sezioni"><div class="w">
+  <button type="button" data-tab="controlla"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M5 19c0-8 5-14 14-14 0 9-6 14-14 14z"/><path d="M5 19l7-7"/></svg></span>Controlla</button>
+  <button type="button" data-tab="dispensa"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M8 3h8v3H8z"/><path d="M6 7h12v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M6 12h12"/></svg></span>Dispensa</button>
+  <button type="button" data-tab="ricette"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 10h18"/><path d="M5 10v7a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-7"/><path d="M9 6c0-1 1-1 1-2M14 6c0-1 1-1 1-2"/></svg></span>Ricette</button>
+</div></nav>
+<div id="toast" class="toast" role="status" hidden><span id="toastmsg"></span><button type="button" id="toastbtn" hidden></button></div>
+
+<input id="f-bar" type="file" accept="image/*" capture="environment" hidden>
+<input id="f-lab" type="file" accept="image/*" capture="environment" hidden>
+<input id="f-rimg" type="file" accept="image/*" multiple hidden>
+<input id="f-rpdf" type="file" accept="application/pdf,.pdf" hidden>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
